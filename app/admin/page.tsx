@@ -1,0 +1,1834 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  LayoutDashboard,
+  Images,
+  FolderKanban,
+  Tags,
+  Briefcase,
+  CalendarCheck,
+  Settings,
+  BarChart3,
+  User,
+  Plus,
+  Trash2,
+  Edit,
+  Eye,
+  LogOut,
+  Save,
+  MessageSquare,
+  Check,
+  Star,
+  ExternalLink,
+  Upload,
+  ArrowUpRight,
+  MoveUp,
+  MoveDown,
+  Layers,
+  FileText,
+  Home,
+  Info,
+  Phone,
+  Cloud,
+  CheckCircle2,
+  Copy,
+  RefreshCw
+} from "lucide-react";
+import DelapanBelasLogo from "@/components/DelapanBelasLogo";
+import { Project, Service, Category, Inquiry, WebsiteSettings, GalleryImage } from "@/lib/types";
+
+interface CloudinaryAsset {
+  public_id: string;
+  secure_url: string;
+  format: string;
+  width: number;
+  height: number;
+  created_at: string;
+}
+
+export default function AdminDashboardPage() {
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useState<
+    | "overview"
+    | "cloudinary"
+    | "pages"
+    | "portfolio"
+    | "gallery"
+    | "services"
+    | "categories"
+    | "inquiries"
+    | "settings"
+    | "analytics"
+  >("overview");
+
+  // Page editor sub-tab
+  const [pageSubTab, setPageSubTab] = useState<"home" | "about" | "contact">("home");
+
+  const [loading, setLoading] = useState(true);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [services, setServices] = useState<Service[]>([]);
+  const [inquiries, setInquiries] = useState<Inquiry[]>([]);
+  const [settings, setSettings] = useState<WebsiteSettings | null>(null);
+
+  // Cloudinary assets state
+  const [cloudinaryAssets, setCloudinaryAssets] = useState<CloudinaryAsset[]>([]);
+  const [loadingCloudinary, setLoadingCloudinary] = useState(false);
+  const [uploadingToCloudinary, setUploadingToCloudinary] = useState(false);
+  const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
+
+  // Modal / Form state for Project editing & creation
+  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+  const [isEditingProject, setIsEditingProject] = useState(false);
+  const [projectForm, setProjectForm] = useState<Partial<Project>>({
+    title: "",
+    subtitle: "",
+    category: "Portrait",
+    date: "",
+    location: "",
+    client: "",
+    featured: false,
+    coverImage: "",
+    description: "",
+    story: "",
+    tags: [],
+    images: [],
+  });
+
+  // Media Picker Modal (to pick an asset from Cloudinary into project or gallery)
+  const [isMediaPickerOpen, setIsMediaPickerOpen] = useState(false);
+  const [mediaPickerTarget, setMediaPickerTarget] = useState<"projectCover" | "galleryAdd" | "aboutImage">("projectCover");
+
+  // Photo URL adder for Gallery tab
+  const [newPhotoUrl, setNewPhotoUrl] = useState("");
+  const [newPhotoCaption, setNewPhotoCaption] = useState("");
+  const [selectedGalleryProjectId, setSelectedGalleryProjectId] = useState<string>("");
+
+  const fetchData = async () => {
+    setLoading(true);
+    try {
+      // Check auth
+      const authRes = await fetch("/api/auth");
+      const authData = await authRes.json();
+      if (!authData.authenticated) {
+        router.push("/admin/login");
+        return;
+      }
+
+      const [pRes, cRes, sRes, iRes, setRes] = await Promise.all([
+        fetch("/api/projects").then((r) => r.json()),
+        fetch("/api/categories").then((r) => r.json()),
+        fetch("/api/services").then((r) => r.json()),
+        fetch("/api/inquiries").then((r) => r.json()),
+        fetch("/api/settings").then((r) => r.json()),
+      ]);
+
+      if (pRes.success) {
+        setProjects(pRes.data);
+        if (pRes.data.length > 0 && !selectedGalleryProjectId) {
+          setSelectedGalleryProjectId(pRes.data[0].id);
+        }
+      }
+      if (cRes.success) setCategories(cRes.data);
+      if (sRes.success) setServices(sRes.data);
+      if (iRes.success) setInquiries(iRes.data);
+      if (setRes.success) setSettings(setRes.data);
+    } catch (err) {
+      console.error("Admin load error:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchCloudinaryAssets = async () => {
+    setLoadingCloudinary(true);
+    try {
+      const res = await fetch("/api/cloudinary?folder=18web");
+      const data = await res.json();
+      if (data.success) {
+        setCloudinaryAssets(data.data || []);
+      }
+    } catch (err) {
+      console.error("Failed to load Cloudinary assets:", err);
+    } finally {
+      setLoadingCloudinary(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+    fetchCloudinaryAssets();
+  }, []);
+
+  const handleLogout = async () => {
+    await fetch("/api/auth", { method: "DELETE" });
+    router.push("/admin/login");
+  };
+
+  // Upload file directly to Cloudinary folder 18web
+  const handleCloudinaryFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingToCloudinary(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("folder", "18web");
+
+      const res = await fetch("/api/cloudinary", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        alert("Photo uploaded successfully to Cloudinary folder 18web!");
+        fetchCloudinaryAssets();
+      } else {
+        alert("Upload error: " + (data.error || "Unknown"));
+      }
+    } catch (err) {
+      alert("Upload failed: " + (err as Error).message);
+    } finally {
+      setUploadingToCloudinary(false);
+      e.target.value = "";
+    }
+  };
+
+  const handleCopyUrl = (url: string) => {
+    navigator.clipboard.writeText(url);
+    setCopiedUrl(url);
+    setTimeout(() => setCopiedUrl(null), 2000);
+  };
+
+  // When an asset is picked from the Cloudinary picker modal
+  const handleSelectCloudinaryAsset = (url: string) => {
+    if (mediaPickerTarget === "projectCover") {
+      setProjectForm((prev) => ({ ...prev, coverImage: url }));
+    } else if (mediaPickerTarget === "galleryAdd") {
+      setNewPhotoUrl(url);
+    } else if (mediaPickerTarget === "aboutImage") {
+      if (settings) {
+        setSettings({ ...settings, founderImage: url });
+      }
+    }
+    setIsMediaPickerOpen(false);
+  };
+
+  // Save Settings / Page content changes
+  const handleSaveSettings = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!settings) return;
+    try {
+      const res = await fetch("/api/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(settings),
+      });
+      const data = await res.json();
+      if (data.success) {
+        alert("Page contents & settings saved successfully!");
+        setSettings(data.data);
+      }
+    } catch (err) {
+      alert("Error saving: " + (err as Error).message);
+    }
+  };
+
+  // Project CRUD operations
+  const handleSaveProject = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      if (selectedProject) {
+        const res = await fetch(`/api/projects/${selectedProject.slug || selectedProject.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(projectForm),
+        });
+        const data = await res.json();
+        if (data.success) {
+          alert("Project updated successfully!");
+          setIsEditingProject(false);
+          setSelectedProject(null);
+          fetchData();
+        }
+      } else {
+        const res = await fetch("/api/projects", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(projectForm),
+        });
+        const data = await res.json();
+        if (data.success) {
+          alert("Project created successfully!");
+          setIsEditingProject(false);
+          fetchData();
+        }
+      }
+    } catch (err) {
+      alert("Error saving project: " + (err as Error).message);
+    }
+  };
+
+  const handleDeleteProject = async (idOrSlug: string) => {
+    if (!confirm("Are you sure you want to delete this project?")) return;
+    try {
+      const res = await fetch(`/api/projects/${idOrSlug}`, { method: "DELETE" });
+      const data = await res.json();
+      if (data.success) fetchData();
+    } catch (err) {
+      alert("Error deleting: " + (err as Error).message);
+    }
+  };
+
+  const openCreateModal = () => {
+    setSelectedProject(null);
+    setProjectForm({
+      title: "",
+      subtitle: "",
+      category: categories[0]?.name || "Portrait",
+      date: new Date().toLocaleDateString("en-US", { month: "long", year: "numeric" }),
+      location: "Karawang Studio",
+      client: "",
+      featured: false,
+      coverImage: cloudinaryAssets[0]?.secure_url || "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254629/18web/wedding-whispers-cover.jpg",
+      description: "",
+      story: "",
+      tags: ["Delapanbelas", "Editorial"],
+      images: [],
+    });
+    setIsEditingProject(true);
+  };
+
+  const openEditModal = (p: Project) => {
+    setSelectedProject(p);
+    setProjectForm({
+      title: p.title,
+      subtitle: p.subtitle,
+      category: p.category,
+      date: p.date,
+      location: p.location,
+      client: p.client || "",
+      featured: p.featured,
+      coverImage: p.coverImage,
+      description: p.description,
+      story: p.story || "",
+      tags: p.tags || [],
+      images: p.images || [],
+    });
+    setIsEditingProject(true);
+  };
+
+  // Inquiry operations
+  const handleUpdateInquiryStatus = async (id: string, status: Inquiry["status"]) => {
+    await fetch("/api/inquiries", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, status }),
+    });
+    fetchData();
+  };
+
+  const handleDeleteInquiry = async (id: string) => {
+    if (!confirm("Delete this inquiry record?")) return;
+    await fetch(`/api/inquiries?id=${id}`, { method: "DELETE" });
+    fetchData();
+  };
+
+  // Gallery Management: Add photo to project
+  const handleAddPhotoToProject = async () => {
+    if (!selectedGalleryProjectId || !newPhotoUrl.trim()) return;
+    const target = projects.find((p) => p.id === selectedGalleryProjectId);
+    if (!target) return;
+
+    const newImg: GalleryImage = {
+      id: `img-${Date.now()}`,
+      url: newPhotoUrl.trim(),
+      caption: newPhotoCaption.trim() || undefined,
+      aspect: "portrait",
+    };
+
+    const updatedImages = [...(target.images || []), newImg];
+    await fetch(`/api/projects/${target.slug || target.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ images: updatedImages }),
+    });
+
+    setNewPhotoUrl("");
+    setNewPhotoCaption("");
+    fetchData();
+  };
+
+  const handleRemovePhotoFromProject = async (projectId: string, photoId: string) => {
+    const target = projects.find((p) => p.id === projectId);
+    if (!target) return;
+    const updated = target.images.filter((img) => img.id !== photoId);
+    await fetch(`/api/projects/${target.slug || target.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ images: updated }),
+    });
+    fetchData();
+  };
+
+  const handleSetCoverPhoto = async (projectId: string, imageUrl: string) => {
+    const target = projects.find((p) => p.id === projectId);
+    if (!target) return;
+    await fetch(`/api/projects/${target.slug || target.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ coverImage: imageUrl }),
+    });
+    fetchData();
+  };
+
+  const handleMovePhoto = async (projectId: string, index: number, direction: "up" | "down") => {
+    const target = projects.find((p) => p.id === projectId);
+    if (!target || !target.images) return;
+    const images = [...target.images];
+    const targetIndex = direction === "up" ? index - 1 : index + 1;
+    if (targetIndex < 0 || targetIndex >= images.length) return;
+    const temp = images[index];
+    images[index] = images[targetIndex];
+    images[targetIndex] = temp;
+
+    await fetch(`/api/projects/${target.slug || target.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ images }),
+    });
+    fetchData();
+  };
+
+  const totalPhotosCount = projects.reduce(
+    (acc, p) => acc + 1 + (p.images ? p.images.length : 0),
+    0
+  );
+
+  const selectedGalleryProject = projects.find((p) => p.id === selectedGalleryProjectId);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-offwhite dark:bg-noir-950 text-noir-900 dark:text-offwhite font-mono text-xs uppercase tracking-widest">
+        Loading delapanbelas.pro Admin CMS...
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col md:flex-row bg-[#F7F6F2] dark:bg-noir-950 text-noir-900 dark:text-offwhite font-sans transition-colors duration-300">
+      {/* Sidebar Navigation */}
+      <aside className="w-full md:w-64 border-b md:border-b-0 md:border-r border-black/10 dark:border-white/10 bg-white dark:bg-noir-900 flex flex-col justify-between p-6">
+        <div>
+          {/* Delapan Belas Logo & Portal */}
+          <div className="pb-6 mb-6 border-b border-black/10 dark:border-white/10">
+            <div className="flex items-center justify-between mb-2">
+              <DelapanBelasLogo size="sm" />
+              <Link
+                href="/"
+                target="_blank"
+                className="p-1.5 rounded text-noir-400 hover:text-noir-900 dark:hover:text-white"
+                title="View Live delapanbelas.pro"
+              >
+                <ExternalLink size={15} />
+              </Link>
+            </div>
+            <span className="text-[9px] uppercase tracking-[0.25em] font-mono text-forest">
+              Studio Content Manager
+            </span>
+          </div>
+
+          {/* Navigation Tabs */}
+          <nav className="space-y-1">
+            {[
+              { id: "overview", label: "Overview", icon: LayoutDashboard },
+              { id: "cloudinary", label: "Cloudinary 18web", icon: Cloud, badge: cloudinaryAssets.length },
+              { id: "pages", label: "Manage All Pages", icon: Layers },
+              { id: "portfolio", label: "Portfolio Works", icon: FolderKanban },
+              { id: "gallery", label: "Gallery Photos", icon: Images },
+              { id: "services", label: "Services & Pricing", icon: Briefcase },
+              { id: "categories", label: "Categories", icon: Tags },
+              { id: "inquiries", label: "Client Inquiries", icon: CalendarCheck, badge: inquiries.filter((i) => i.status === "new").length },
+              { id: "analytics", label: "Analytics", icon: BarChart3 },
+              { id: "settings", label: "Settings & Logo", icon: Settings },
+            ].map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id as typeof activeTab)}
+                  className={`w-full flex items-center justify-between px-3 py-2.5 text-xs font-sans uppercase tracking-[0.15em] transition-all rounded-sm ${
+                    isActive
+                      ? "bg-noir-900 text-offwhite dark:bg-offwhite dark:text-noir-900 font-medium shadow-sm"
+                      : "text-noir-500 hover:bg-black/5 dark:hover:bg-white/5 dark:text-noir-400 hover:text-noir-900 dark:hover:text-white"
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <Icon size={15} />
+                    <span>{tab.label}</span>
+                  </div>
+                  {tab.badge !== undefined && tab.badge > 0 && (
+                    <span className="px-1.5 py-0.5 rounded-full bg-forest text-white text-[9px] font-mono">
+                      {tab.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Footer Logout */}
+        <div className="pt-6 border-t border-black/10 dark:border-white/10">
+          <button
+            onClick={handleLogout}
+            className="w-full flex items-center gap-2.5 px-3 py-2 text-xs uppercase tracking-widest text-red-600 dark:text-red-400 hover:bg-red-500/10 transition-colors"
+          >
+            <LogOut size={15} />
+            <span>Sign Out</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <main className="flex-1 p-6 md:p-12 overflow-y-auto">
+        {/* 1. OVERVIEW TAB */}
+        {activeTab === "overview" && (
+          <div className="space-y-10 max-w-6xl">
+            <div>
+              <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-noir-400 block mb-2">
+                delapanbelas.pro Executive Overview
+              </span>
+              <h1 className="font-serif text-3xl md:text-4xl font-light text-noir-900 dark:text-offwhite">
+                Studio Performance & Control Center
+              </h1>
+            </div>
+
+            {/* Metrics Grid */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+              {[
+                { label: "Total Projects", value: projects.length, sub: "Published stories" },
+                { label: "Cloudinary 18web Assets", value: cloudinaryAssets.length, sub: "dn4bhcsuh / 18web" },
+                { label: "Client Inquiries", value: inquiries.length, sub: `${inquiries.filter((i) => i.status === "new").length} pending responses` },
+                { label: "Active Services", value: services.length, sub: "Graduation, Wedding, etc." },
+              ].map((m, idx) => (
+                <div key={idx} className="p-6 bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 shadow-sm">
+                  <span className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-2">
+                    {m.label}
+                  </span>
+                  <div className="font-serif text-3xl md:text-4xl font-light text-noir-900 dark:text-offwhite mb-1">
+                    {m.value}
+                  </div>
+                  <span className="text-[11px] font-sans text-forest font-light">
+                    {m.sub}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            {/* Quick Actions & Recent Inquiries */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+              <div className="lg:col-span-8 bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 p-6">
+                <div className="flex items-center justify-between pb-4 mb-6 border-b border-black/10 dark:border-white/10">
+                  <h3 className="font-serif text-xl font-normal text-noir-900 dark:text-offwhite">
+                    Recent Booking Inquiries
+                  </h3>
+                  <button
+                    onClick={() => setActiveTab("inquiries")}
+                    className="text-xs uppercase tracking-widest text-forest hover:underline"
+                  >
+                    View All ({inquiries.length})
+                  </button>
+                </div>
+
+                <div className="divide-y divide-black/5 dark:divide-white/5">
+                  {inquiries.slice(0, 4).map((inq) => (
+                    <div key={inq.id} className="py-4 flex items-center justify-between gap-4">
+                      <div>
+                        <div className="flex items-center gap-3">
+                          <span className="font-serif text-base text-noir-900 dark:text-offwhite">
+                            {inq.name}
+                          </span>
+                          <span className={`px-2 py-0.5 rounded text-[9px] uppercase font-mono tracking-wider ${
+                            inq.status === "new" ? "bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300" : "bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300"
+                          }`}>
+                            {inq.status}
+                          </span>
+                        </div>
+                        <p className="text-xs text-noir-500 font-sans mt-0.5">
+                          {inq.service} • {inq.eventDate || "Date TBD"} • {inq.eventLocation}
+                        </p>
+                      </div>
+
+                      <a
+                        href={`https://wa.me/${inq.whatsapp.replace(/[^0-9]/g, "")}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-forest/30 text-forest hover:bg-forest hover:text-white rounded text-xs font-mono transition-colors"
+                      >
+                        <MessageSquare size={12} />
+                        <span>Chat Client</span>
+                      </a>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Quick Actions Panel */}
+              <div className="lg:col-span-4 bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 p-6 space-y-4">
+                <h3 className="font-serif text-xl font-normal text-noir-900 dark:text-offwhite mb-4">
+                  Quick Actions
+                </h3>
+                <button
+                  onClick={() => setActiveTab("cloudinary")}
+                  className="w-full py-3 px-4 bg-forest text-white text-xs uppercase tracking-[0.2em] font-medium hover:bg-forest-light transition-colors flex items-center justify-center gap-2"
+                >
+                  <Cloud size={14} />
+                  <span>Browse Cloudinary 18web ({cloudinaryAssets.length})</span>
+                </button>
+
+                <button
+                  onClick={openCreateModal}
+                  className="w-full py-3 px-4 bg-noir-900 text-offwhite dark:bg-offwhite dark:text-noir-900 text-xs uppercase tracking-[0.2em] font-medium hover:bg-forest hover:text-white transition-colors flex items-center justify-center gap-2"
+                >
+                  <Plus size={14} />
+                  <span>New Portfolio Project</span>
+                </button>
+
+                <button
+                  onClick={() => setActiveTab("pages")}
+                  className="w-full py-3 px-4 border border-black/15 dark:border-white/15 text-xs uppercase tracking-[0.2em] font-medium hover:border-black dark:hover:border-white transition-colors flex items-center justify-center gap-2"
+                >
+                  <Layers size={14} />
+                  <span>Manage Page Contents</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* 2. CLOUDINARY 18WEB TAB */}
+        {activeTab === "cloudinary" && (
+          <div className="space-y-8 max-w-6xl">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-black/10 dark:border-white/10">
+              <div>
+                <div className="flex items-center gap-2 text-forest mb-1 font-mono text-[10px] uppercase tracking-widest">
+                  <Cloud size={14} />
+                  <span>Cloudinary Media Storage • Cloud: dn4bhcsuh</span>
+                </div>
+                <h1 className="font-serif text-3xl font-light text-noir-900 dark:text-offwhite">
+                  Folder: &ldquo;18web&rdquo; Assets ({cloudinaryAssets.length})
+                </h1>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={fetchCloudinaryAssets}
+                  disabled={loadingCloudinary}
+                  className="p-2.5 border border-black/15 dark:border-white/15 rounded text-xs font-mono flex items-center gap-1.5 hover:bg-black/5"
+                  title="Refresh assets"
+                >
+                  <RefreshCw size={14} className={loadingCloudinary ? "animate-spin" : ""} />
+                  <span>Sync</span>
+                </button>
+
+                <label className="cursor-pointer inline-flex items-center gap-2 py-2.5 px-5 bg-forest text-white text-xs uppercase tracking-[0.2em] font-medium hover:bg-forest-light transition-colors">
+                  <Upload size={14} />
+                  <span>{uploadingToCloudinary ? "Uploading to 18web..." : "Upload New Photo"}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleCloudinaryFileUpload}
+                    className="hidden"
+                    disabled={uploadingToCloudinary}
+                  />
+                </label>
+              </div>
+            </div>
+
+            {loadingCloudinary ? (
+              <div className="p-12 text-center font-mono text-xs text-noir-400">
+                Syncing images from Cloudinary folder 18web...
+              </div>
+            ) : cloudinaryAssets.length === 0 ? (
+              <div className="p-12 border border-black/10 text-center space-y-4 bg-white dark:bg-noir-900">
+                <Cloud size={32} className="mx-auto text-noir-400" />
+                <p className="font-serif text-lg">No assets found in folder 18web yet.</p>
+                <p className="text-xs text-noir-500 font-sans max-w-md mx-auto">
+                  Click the &ldquo;Upload New Photo&rdquo; button above to upload directly to folder 18web in Cloudinary.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-6">
+                {cloudinaryAssets.map((asset) => (
+                  <div
+                    key={asset.public_id}
+                    className="group border border-black/10 dark:border-white/10 bg-white dark:bg-noir-900 p-3 flex flex-col justify-between shadow-sm hover:shadow-md transition-shadow"
+                  >
+                    <div>
+                      <div className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-900 mb-2">
+                        <Image
+                          src={asset.secure_url}
+                          alt={asset.public_id}
+                          fill
+                          sizes="(max-width: 768px) 50vw, 25vw"
+                          className="object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                      </div>
+                      <span className="text-[10px] font-mono text-noir-400 block truncate" title={asset.public_id}>
+                        {asset.public_id.replace("18web/", "")}
+                      </span>
+                      <span className="text-[9px] font-mono text-forest">
+                        {asset.width} × {asset.height} px • {asset.format.toUpperCase()}
+                      </span>
+                    </div>
+
+                    <div className="pt-3 mt-3 border-t border-black/5 dark:border-white/5 flex items-center justify-between text-xs">
+                      <button
+                        onClick={() => handleCopyUrl(asset.secure_url)}
+                        className="text-[10px] font-mono uppercase tracking-wider flex items-center gap-1 text-noir-600 dark:text-noir-300 hover:text-noir-900"
+                        title="Copy direct Cloudinary URL"
+                      >
+                        {copiedUrl === asset.secure_url ? (
+                          <span className="text-forest flex items-center gap-1">
+                            <Check size={11} /> Copied!
+                          </span>
+                        ) : (
+                          <span className="flex items-center gap-1">
+                            <Copy size={11} /> Copy URL
+                          </span>
+                        )}
+                      </button>
+
+                      <a
+                        href={asset.secure_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="p-1 text-noir-400 hover:text-noir-900"
+                        title="Open Full Image"
+                      >
+                        <Eye size={13} />
+                      </a>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* 3. MANAGE ALL PAGES (HOMEPAGE, ABOUT, CONTACT) */}
+        {activeTab === "pages" && settings && (
+          <div className="space-y-8 max-w-5xl">
+            <div className="pb-6 border-b border-black/10 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-noir-400 block mb-1">
+                  Content Management System
+                </span>
+                <h1 className="font-serif text-3xl font-light text-noir-900 dark:text-offwhite">
+                  Manage All Website Pages
+                </h1>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => handleSaveSettings()}
+                className="inline-flex items-center gap-2 px-6 py-2.5 bg-forest text-white text-xs uppercase tracking-[0.2em] font-medium hover:bg-forest-light transition-colors"
+              >
+                <Save size={14} />
+                <span>Save All Changes</span>
+              </button>
+            </div>
+
+            {/* Sub-Tabs for Pages */}
+            <div className="flex items-center gap-2 border-b border-black/10 dark:border-white/10 pb-4">
+              {[
+                { id: "home", label: "Homepage (Landing)", icon: Home },
+                { id: "about", label: "About Page", icon: Info },
+                { id: "contact", label: "Contact & Studio Info", icon: Phone },
+              ].map((p) => {
+                const Icon = p.icon;
+                const isSubActive = pageSubTab === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    onClick={() => setPageSubTab(p.id as typeof pageSubTab)}
+                    className={`flex items-center gap-2 px-4 py-2 text-xs uppercase tracking-wider font-mono transition-colors rounded ${
+                      isSubActive
+                        ? "bg-noir-900 text-white dark:bg-white dark:text-noir-900 font-semibold"
+                        : "text-noir-500 hover:bg-black/5 dark:hover:bg-white/5"
+                    }`}
+                  >
+                    <Icon size={14} />
+                    <span>{p.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Page Editor: HOMEPAGE */}
+            {pageSubTab === "home" && (
+              <form onSubmit={handleSaveSettings} className="space-y-6 bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 p-6 sm:p-8">
+                <h3 className="font-serif text-xl text-noir-900 dark:text-offwhite pb-3 border-b border-black/5 dark:border-white/5">
+                  Hero Section & Main Headline
+                </h3>
+
+                <div>
+                  <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-2">
+                    Hero Main Headline (Displayed in large editorial serif)
+                  </label>
+                  <input
+                    type="text"
+                    value={settings.heroHeadline}
+                    onChange={(e) => setSettings({ ...settings, heroHeadline: e.target.value })}
+                    className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-4 py-2.5 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-2">
+                    Hero Subtitle & Intro Description
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={settings.heroSubtitle}
+                    onChange={(e) => setSettings({ ...settings, heroSubtitle: e.target.value })}
+                    className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-4 py-2.5 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div>
+                    <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-2">
+                      CTA Button Text
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.heroCtaText}
+                      onChange={(e) => setSettings({ ...settings, heroCtaText: e.target.value })}
+                      className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-4 py-2.5 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-2">
+                      Studio Location Badge Text
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.location}
+                      onChange={(e) => setSettings({ ...settings, location: e.target.value })}
+                      className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-4 py-2.5 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-4 flex justify-end">
+                  <button
+                    type="submit"
+                    className="py-3 px-8 bg-noir-900 text-offwhite dark:bg-offwhite dark:text-noir-900 text-xs uppercase tracking-[0.2em] font-medium hover:bg-forest hover:text-white transition-colors"
+                  >
+                    Save Homepage Settings
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* Page Editor: ABOUT PAGE */}
+            {pageSubTab === "about" && (
+              <form onSubmit={handleSaveSettings} className="space-y-6 bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 p-6 sm:p-8">
+                <h3 className="font-serif text-xl text-noir-900 dark:text-offwhite pb-3 border-b border-black/5 dark:border-white/5">
+                  About Page Narrative & Philosophy
+                </h3>
+
+                <div>
+                  <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-2">
+                    Studio Short Bio
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={settings.bioShort}
+                    onChange={(e) => setSettings({ ...settings, bioShort: e.target.value })}
+                    className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-4 py-2.5 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-2">
+                    Magazine-Style Comprehensive Story
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={settings.bioLong}
+                    onChange={(e) => setSettings({ ...settings, bioLong: e.target.value })}
+                    className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-4 py-2.5 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div>
+                    <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-2">
+                      Photography Philosophy Quote
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={settings.philosophy}
+                      onChange={(e) => setSettings({ ...settings, philosophy: e.target.value })}
+                      className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-4 py-2.5 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-2">
+                      Creative Approach
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={settings.approach}
+                      onChange={(e) => setSettings({ ...settings, approach: e.target.value })}
+                      className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-4 py-2.5 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block">
+                      Director Profile Image URL (From Cloudinary 18web)
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMediaPickerTarget("aboutImage");
+                        setIsMediaPickerOpen(true);
+                      }}
+                      className="text-[10px] font-mono uppercase text-forest hover:underline flex items-center gap-1"
+                    >
+                      <Cloud size={12} />
+                      <span>Pick from Cloudinary 18web</span>
+                    </button>
+                  </div>
+                  <input
+                    type="url"
+                    value={settings.founderImage}
+                    onChange={(e) => setSettings({ ...settings, founderImage: e.target.value })}
+                    className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-4 py-2.5 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                  />
+                </div>
+
+                <div className="pt-4 flex justify-end">
+                  <button
+                    type="submit"
+                    className="py-3 px-8 bg-noir-900 text-offwhite dark:bg-offwhite dark:text-noir-900 text-xs uppercase tracking-[0.2em] font-medium hover:bg-forest hover:text-white transition-colors"
+                  >
+                    Save About Page
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* Page Editor: CONTACT */}
+            {pageSubTab === "contact" && (
+              <form onSubmit={handleSaveSettings} className="space-y-6 bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 p-6 sm:p-8">
+                <h3 className="font-serif text-xl text-noir-900 dark:text-offwhite pb-3 border-b border-black/5 dark:border-white/5">
+                  Contact Information & WhatsApp Concierge
+                </h3>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div>
+                    <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-2">
+                      WhatsApp Concierge Number (e.g. +6283806123055)
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.whatsappNumber}
+                      onChange={(e) => setSettings({ ...settings, whatsappNumber: e.target.value })}
+                      className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-4 py-2.5 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-2">
+                      Studio Email
+                    </label>
+                    <input
+                      type="email"
+                      value={settings.contactEmail}
+                      onChange={(e) => setSettings({ ...settings, contactEmail: e.target.value })}
+                      className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-4 py-2.5 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div>
+                    <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-2">
+                      Instagram Handle
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.instagramHandle}
+                      onChange={(e) => setSettings({ ...settings, instagramHandle: e.target.value })}
+                      className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-4 py-2.5 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-2">
+                      Operating / Working Hours
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.operatingHours}
+                      onChange={(e) => setSettings({ ...settings, operatingHours: e.target.value })}
+                      className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-4 py-2.5 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-4 flex justify-end">
+                  <button
+                    type="submit"
+                    className="py-3 px-8 bg-noir-900 text-offwhite dark:bg-offwhite dark:text-noir-900 text-xs uppercase tracking-[0.2em] font-medium hover:bg-forest hover:text-white transition-colors"
+                  >
+                    Save Contact Information
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        )}
+
+        {/* 4. PORTFOLIO WORKS */}
+        {activeTab === "portfolio" && (
+          <div className="space-y-8 max-w-6xl">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-black/10 dark:border-white/10">
+              <div>
+                <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-noir-400 block mb-1">
+                  Catalog Manager
+                </span>
+                <h1 className="font-serif text-3xl font-light text-noir-900 dark:text-offwhite">
+                  Portfolio Projects ({projects.length})
+                </h1>
+              </div>
+
+              <button
+                onClick={openCreateModal}
+                className="inline-flex items-center gap-2 py-3 px-6 bg-noir-900 text-offwhite dark:bg-offwhite dark:text-noir-900 text-xs uppercase tracking-[0.2em] font-medium hover:bg-forest hover:text-white transition-colors"
+              >
+                <Plus size={14} />
+                <span>Create New Project</span>
+              </button>
+            </div>
+
+            <div className="bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 overflow-x-auto shadow-sm">
+              <table className="w-full text-left text-xs font-sans">
+                <thead className="bg-offwhite-alt dark:bg-noir-950 border-b border-black/10 dark:border-white/10 font-mono uppercase tracking-widest text-[10px] text-noir-400">
+                  <tr>
+                    <th className="p-4">Cover</th>
+                    <th className="p-4">Title & Client</th>
+                    <th className="p-4">Category</th>
+                    <th className="p-4">Date / Location</th>
+                    <th className="p-4">Featured</th>
+                    <th className="p-4">Frames</th>
+                    <th className="p-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-black/5 dark:divide-white/5">
+                  {projects.map((proj) => (
+                    <tr key={proj.id} className="hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors">
+                      <td className="p-4">
+                        <div className="relative w-16 h-12 overflow-hidden bg-neutral-200">
+                          <Image src={proj.coverImage} alt={proj.title} fill className="object-cover" />
+                        </div>
+                      </td>
+                      <td className="p-4 font-medium">
+                        <div className="font-serif text-sm text-noir-900 dark:text-offwhite">
+                          {proj.title}
+                        </div>
+                        {proj.client && <div className="text-[11px] text-noir-400 font-sans">{proj.client}</div>}
+                      </td>
+                      <td className="p-4">
+                        <span className="px-2 py-1 rounded bg-black/5 dark:bg-white/5 font-mono text-[10px] uppercase">
+                          {proj.category}
+                        </span>
+                      </td>
+                      <td className="p-4 text-noir-500 font-mono text-[11px]">
+                        {proj.date} <br />
+                        <span className="text-noir-400">{proj.location}</span>
+                      </td>
+                      <td className="p-4">
+                        {proj.featured ? (
+                          <span className="flex items-center gap-1 text-amber-500 font-mono text-[10px] uppercase">
+                            <Star size={12} fill="currentColor" /> Yes
+                          </span>
+                        ) : (
+                          <span className="text-noir-400 font-mono text-[10px]">No</span>
+                        )}
+                      </td>
+                      <td className="p-4 font-mono text-[11px] text-noir-500">
+                        {1 + (proj.images ? proj.images.length : 0)}
+                      </td>
+                      <td className="p-4 text-right space-x-2">
+                        <Link
+                          href={`/portfolio/${proj.slug}`}
+                          target="_blank"
+                          className="p-1.5 inline-block text-noir-400 hover:text-noir-900 dark:hover:text-white"
+                          title="View Live Case Study"
+                        >
+                          <Eye size={15} />
+                        </Link>
+                        <button
+                          onClick={() => openEditModal(proj)}
+                          className="p-1.5 text-noir-500 hover:text-noir-900 dark:hover:text-white"
+                          title="Edit Details"
+                        >
+                          <Edit size={15} />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteProject(proj.slug || proj.id)}
+                          className="p-1.5 text-red-500 hover:text-red-700"
+                          title="Delete Project"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* 5. GALLERY PHOTOS */}
+        {activeTab === "gallery" && (
+          <div className="space-y-8 max-w-6xl">
+            <div className="pb-6 border-b border-black/10 dark:border-white/10">
+              <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-noir-400 block mb-1">
+                Visual Assets & Reordering
+              </span>
+              <h1 className="font-serif text-3xl font-light text-noir-900 dark:text-offwhite">
+                Gallery Frame Manager
+              </h1>
+            </div>
+
+            <div className="p-6 bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-1">
+                  Select Project to Manage Frames:
+                </label>
+                <select
+                  value={selectedGalleryProjectId}
+                  onChange={(e) => setSelectedGalleryProjectId(e.target.value)}
+                  className="bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-4 py-2 text-xs font-serif font-medium text-noir-900 dark:text-offwhite focus:outline-none"
+                >
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.title} ({p.category})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {selectedGalleryProject && (
+                <div className="text-xs font-mono text-noir-400">
+                  Total project frames: {1 + (selectedGalleryProject.images?.length || 0)}
+                </div>
+              )}
+            </div>
+
+            {selectedGalleryProject && (
+              <div className="p-6 bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 space-y-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] uppercase tracking-[0.2em] font-mono text-forest block">
+                    Add New Photo to &ldquo;{selectedGalleryProject.title}&rdquo;
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMediaPickerTarget("galleryAdd");
+                      setIsMediaPickerOpen(true);
+                    }}
+                    className="text-[10px] font-mono uppercase text-forest hover:underline flex items-center gap-1"
+                  >
+                    <Cloud size={12} />
+                    <span>Pick from Cloudinary 18web ({cloudinaryAssets.length})</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+                  <div className="md:col-span-7">
+                    <input
+                      type="url"
+                      placeholder="Cloudinary Photo URL (https://res.cloudinary.com/...)"
+                      value={newPhotoUrl}
+                      onChange={(e) => setNewPhotoUrl(e.target.value)}
+                      className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-4 py-2 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                    />
+                  </div>
+                  <div className="md:col-span-3">
+                    <input
+                      type="text"
+                      placeholder="Caption / Subject notes"
+                      value={newPhotoCaption}
+                      onChange={(e) => setNewPhotoCaption(e.target.value)}
+                      className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-4 py-2 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                    />
+                  </div>
+                  <div className="md:col-span-2">
+                    <button
+                      type="button"
+                      onClick={handleAddPhotoToProject}
+                      className="w-full py-2 bg-noir-900 text-offwhite dark:bg-offwhite dark:text-noir-900 text-xs uppercase tracking-widest font-medium hover:bg-forest hover:text-white transition-colors"
+                    >
+                      Add Photo
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {selectedGalleryProject && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                <div className="border-2 border-forest p-3 bg-white dark:bg-noir-900 relative flex flex-col justify-between">
+                  <div>
+                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-900 mb-2">
+                      <Image
+                        src={selectedGalleryProject.coverImage}
+                        alt="Cover"
+                        fill
+                        className="object-cover"
+                      />
+                      <span className="absolute top-2 left-2 px-2 py-0.5 bg-forest text-white text-[9px] font-mono uppercase tracking-widest">
+                        Main Cover
+                      </span>
+                    </div>
+                    <span className="text-xs font-serif italic text-noir-900 dark:text-white block">
+                      Primary Project Cover
+                    </span>
+                  </div>
+                </div>
+
+                {(selectedGalleryProject.images || []).map((img, idx) => (
+                  <div
+                    key={img.id}
+                    className="border border-black/10 dark:border-white/10 p-3 bg-white dark:bg-noir-900 flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-900 mb-2">
+                        <Image src={img.url} alt="Frame" fill className="object-cover" />
+                      </div>
+                      <span className="text-xs font-serif italic text-noir-600 dark:text-noir-300 block truncate">
+                        {img.caption || `Frame #${idx + 1}`}
+                      </span>
+                    </div>
+
+                    <div className="pt-3 mt-3 border-t border-black/5 dark:border-white/5 flex items-center justify-between text-xs">
+                      <div className="flex items-center gap-1">
+                        <button
+                          onClick={() => handleMovePhoto(selectedGalleryProject.id, idx, "up")}
+                          disabled={idx === 0}
+                          className="p-1 hover:bg-black/5 dark:hover:bg-white/10 rounded disabled:opacity-30"
+                          title="Move Earlier"
+                        >
+                          <MoveUp size={13} />
+                        </button>
+                        <button
+                          onClick={() => handleMovePhoto(selectedGalleryProject.id, idx, "down")}
+                          disabled={idx === (selectedGalleryProject.images.length - 1)}
+                          className="p-1 hover:bg-black/5 dark:hover:bg-white/10 rounded disabled:opacity-30"
+                          title="Move Later"
+                        >
+                          <MoveDown size={13} />
+                        </button>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => handleSetCoverPhoto(selectedGalleryProject.id, img.url)}
+                          className="text-[10px] font-mono text-forest hover:underline uppercase"
+                          title="Set as Project Cover"
+                        >
+                          Make Cover
+                        </button>
+                        <button
+                          onClick={() => handleRemovePhotoFromProject(selectedGalleryProject.id, img.id)}
+                          className="text-red-500 hover:text-red-700"
+                          title="Delete photo"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* 6. SERVICES & PACKAGES */}
+        {activeTab === "services" && (
+          <div className="space-y-8 max-w-5xl">
+            <div className="pb-6 border-b border-black/10 dark:border-white/10">
+              <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-noir-400 block mb-1">
+                Packages & Deliverables
+              </span>
+              <h1 className="font-serif text-3xl font-light text-noir-900 dark:text-offwhite">
+                Photography Services ({services.length})
+              </h1>
+            </div>
+
+            <div className="space-y-6">
+              {services.map((srv) => (
+                <div
+                  key={srv.id}
+                  className="p-6 bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 flex flex-col md:flex-row gap-6 items-start"
+                >
+                  <div className="relative w-full md:w-48 h-32 overflow-hidden bg-neutral-900 flex-shrink-0">
+                    <Image src={srv.image} alt={srv.name} fill className="object-cover" />
+                  </div>
+
+                  <div className="flex-1 space-y-2">
+                    <div className="flex items-baseline justify-between">
+                      <h3 className="font-serif text-2xl text-noir-900 dark:text-offwhite">
+                        {srv.name}
+                      </h3>
+                      <span className="font-mono text-sm text-forest font-semibold">
+                        {srv.price}
+                      </span>
+                    </div>
+                    <p className="text-xs font-mono text-noir-400 uppercase tracking-wider">
+                      {srv.tagline}
+                    </p>
+                    <p className="text-xs text-noir-600 dark:text-noir-300 font-sans leading-relaxed">
+                      {srv.description}
+                    </p>
+                    <div className="pt-2 flex flex-wrap gap-2">
+                      {srv.deliverables.map((deliv, i) => (
+                        <span
+                          key={i}
+                          className="px-2 py-0.5 bg-black/5 dark:bg-white/5 text-[10px] font-mono text-noir-500"
+                        >
+                          • {deliv}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* 7. CATEGORIES */}
+        {activeTab === "categories" && (
+          <div className="space-y-8 max-w-4xl">
+            <div className="pb-6 border-b border-black/10 dark:border-white/10">
+              <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-noir-400 block mb-1">
+                Taxonomy & Disciplines
+              </span>
+              <h1 className="font-serif text-3xl font-light text-noir-900 dark:text-offwhite">
+                Photography Categories ({categories.length})
+              </h1>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {categories.map((cat, idx) => {
+                const count = projects.filter((p) => p.category.toLowerCase() === cat.name.toLowerCase()).length;
+                return (
+                  <div
+                    key={cat.id}
+                    className="p-6 bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 flex items-start justify-between"
+                  >
+                    <div>
+                      <span className="font-mono text-[10px] text-forest block mb-1">
+                        0{idx + 1}
+                      </span>
+                      <h3 className="font-serif text-xl font-normal text-noir-900 dark:text-offwhite mb-1">
+                        {cat.name}
+                      </h3>
+                      <p className="text-xs text-noir-400 font-sans">
+                        {cat.description || "Active catalog category"}
+                      </p>
+                    </div>
+                    <span className="px-2.5 py-1 bg-black/5 dark:bg-white/5 font-mono text-xs rounded text-noir-500">
+                      {count} works
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* 8. INQUIRIES */}
+        {activeTab === "inquiries" && (
+          <div className="space-y-8 max-w-6xl">
+            <div className="pb-6 border-b border-black/10 dark:border-white/10">
+              <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-noir-400 block mb-1">
+                Leads & Concierge Desk
+              </span>
+              <h1 className="font-serif text-3xl font-light text-noir-900 dark:text-offwhite">
+                Client Booking Inquiries ({inquiries.length})
+              </h1>
+            </div>
+
+            <div className="space-y-4">
+              {inquiries.map((inq) => (
+                <div
+                  key={inq.id}
+                  className="p-6 bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 shadow-sm space-y-4"
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-black/5 dark:border-white/5">
+                    <div>
+                      <div className="flex items-center gap-3">
+                        <h3 className="font-serif text-xl font-normal text-noir-900 dark:text-offwhite">
+                          {inq.name}
+                        </h3>
+                        <span className="font-mono text-xs text-forest">
+                          {inq.service}
+                        </span>
+                      </div>
+                      <div className="text-xs text-noir-400 font-mono mt-1 space-x-3">
+                        <span>{inq.email}</span>
+                        <span>•</span>
+                        <span>{inq.whatsapp}</span>
+                        <span>•</span>
+                        <span>{new Date(inq.createdAt).toLocaleDateString()}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <select
+                        value={inq.status}
+                        onChange={(e) => handleUpdateInquiryStatus(inq.id, e.target.value as Inquiry["status"])}
+                        className="bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 text-xs font-mono uppercase px-3 py-1.5 focus:outline-none"
+                      >
+                        <option value="new">Status: New</option>
+                        <option value="contacted">Status: Contacted</option>
+                        <option value="confirmed">Status: Confirmed</option>
+                        <option value="completed">Status: Completed</option>
+                        <option value="archived">Status: Archived</option>
+                      </select>
+
+                      <a
+                        href={`https://wa.me/${inq.whatsapp.replace(/[^0-9]/g, "")}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-forest text-white text-xs font-mono uppercase hover:bg-forest-light transition-colors"
+                      >
+                        <MessageSquare size={13} />
+                        <span>Chat Client</span>
+                      </a>
+
+                      <button
+                        onClick={() => handleDeleteInquiry(inq.id)}
+                        className="p-2 text-red-500 hover:text-red-700"
+                        title="Delete Inquiry"
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs font-mono text-noir-500">
+                    <div>
+                      <span className="text-noir-400 block text-[9px] uppercase">Event Date</span>
+                      <span>{inq.eventDate || "Not specified"}</span>
+                    </div>
+                    <div>
+                      <span className="text-noir-400 block text-[9px] uppercase">Location</span>
+                      <span>{inq.eventLocation || "Not specified"}</span>
+                    </div>
+                    <div>
+                      <span className="text-noir-400 block text-[9px] uppercase">Budget</span>
+                      <span>{inq.budget || "Standard"}</span>
+                    </div>
+                  </div>
+
+                  <div className="p-4 bg-offwhite-alt dark:bg-noir-950 text-xs font-sans text-noir-700 dark:text-noir-300 leading-relaxed italic border-l-2 border-forest">
+                    &ldquo;{inq.message}&rdquo;
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* 9. ANALYTICS */}
+        {activeTab === "analytics" && (
+          <div className="space-y-8 max-w-5xl">
+            <div className="pb-6 border-b border-black/10 dark:border-white/10">
+              <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-noir-400 block mb-1">
+                delapanbelas.pro Insights
+              </span>
+              <h1 className="font-serif text-3xl font-light text-noir-900 dark:text-offwhite">
+                Portfolio Traffic & Conversions
+              </h1>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="p-6 bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10">
+                <span className="text-[10px] uppercase font-mono text-noir-400 block mb-1">Estimated Views (30D)</span>
+                <span className="font-serif text-4xl font-light text-noir-900 dark:text-offwhite">18,450</span>
+                <span className="text-xs text-forest block mt-2">+24% growth in Karawang & Bandung</span>
+              </div>
+              <div className="p-6 bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10">
+                <span className="text-[10px] uppercase font-mono text-noir-400 block mb-1">Inquiry Conversion</span>
+                <span className="font-serif text-4xl font-light text-noir-900 dark:text-offwhite">4.2%</span>
+                <span className="text-xs text-forest block mt-2">Highest conversion on Graduation & Wedding</span>
+              </div>
+              <div className="p-6 bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10">
+                <span className="text-[10px] uppercase font-mono text-noir-400 block mb-1">Top Category</span>
+                <span className="font-serif text-4xl font-light text-noir-900 dark:text-offwhite">Graduation</span>
+                <span className="text-xs text-noir-400 block mt-2">UNSIKA & SMK Insan Tazakka</span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* 10. SETTINGS & LOGO */}
+        {activeTab === "settings" && settings && (
+          <form onSubmit={handleSaveSettings} className="space-y-8 max-w-3xl">
+            <div className="pb-6 border-b border-black/10 dark:border-white/10">
+              <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-noir-400 block mb-1">
+                Studio Configuration
+              </span>
+              <h1 className="font-serif text-3xl font-light text-noir-900 dark:text-offwhite">
+                Website Global Settings & Logo
+              </h1>
+            </div>
+
+            <div className="space-y-6 bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 p-6 sm:p-8">
+              {/* Logo Preview & Path */}
+              <div className="p-4 border border-black/10 dark:border-white/10 bg-offwhite-alt dark:bg-noir-950 flex items-center justify-between">
+                <div>
+                  <span className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-1">
+                    Current Active Logo
+                  </span>
+                  <DelapanBelasLogo size="lg" />
+                </div>
+                <div className="text-xs font-mono text-noir-400">
+                  Cloudinary: <span className="text-forest">dn4bhcsuh / 18web</span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <div>
+                  <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-2">
+                    Studio Brand Name
+                  </label>
+                  <input
+                    type="text"
+                    value={settings.studioName}
+                    onChange={(e) => setSettings({ ...settings, studioName: e.target.value })}
+                    className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-4 py-2.5 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-2">
+                    Domain
+                  </label>
+                  <input
+                    type="text"
+                    value={settings.domain}
+                    onChange={(e) => setSettings({ ...settings, domain: e.target.value })}
+                    className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-4 py-2.5 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-2">
+                  Tagline
+                </label>
+                <input
+                  type="text"
+                  value={settings.tagline}
+                  onChange={(e) => setSettings({ ...settings, tagline: e.target.value })}
+                  className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-4 py-2.5 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                />
+              </div>
+
+              <div className="pt-4 border-t border-black/5 dark:border-white/5 space-y-4">
+                <label className="flex items-center gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={settings.rightClickProtection}
+                    onChange={(e) => setSettings({ ...settings, rightClickProtection: e.target.checked })}
+                    className="w-4 h-4 accent-forest"
+                  />
+                  <div>
+                    <span className="text-xs font-sans text-noir-900 dark:text-offwhite font-medium block">
+                      Enable Image Right-Click Download Protection
+                    </span>
+                    <span className="text-[11px] text-noir-400 block font-light">
+                      Protects client photographs from right-click downloads with a copyright toast.
+                    </span>
+                  </div>
+                </label>
+
+                <label className="flex items-center gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={settings.enableCustomCursor}
+                    onChange={(e) => setSettings({ ...settings, enableCustomCursor: e.target.checked })}
+                    className="w-4 h-4 accent-forest"
+                  />
+                  <div>
+                    <span className="text-xs font-sans text-noir-900 dark:text-offwhite font-medium block">
+                      Enable Editorial Custom Cursor
+                    </span>
+                    <span className="text-[11px] text-noir-400 block font-light">
+                      Smooth trailing ring cursor on desktop screens.
+                    </span>
+                  </div>
+                </label>
+              </div>
+
+              <button
+                type="submit"
+                className="py-3 px-8 bg-noir-900 text-offwhite dark:bg-offwhite dark:text-noir-900 text-xs uppercase tracking-[0.2em] font-medium hover:bg-forest hover:text-white transition-colors"
+              >
+                Save Global Settings
+              </button>
+            </div>
+          </form>
+        )}
+      </main>
+
+      {/* Project Create / Edit Modal */}
+      {isEditingProject && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+          <div className="bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 max-w-2xl w-full p-6 sm:p-8 space-y-6 max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div className="flex items-center justify-between pb-4 border-b border-black/10 dark:border-white/10">
+              <h2 className="font-serif text-2xl text-noir-900 dark:text-offwhite">
+                {selectedProject ? `Edit: ${selectedProject.title}` : "New Portfolio Project"}
+              </h2>
+              <button
+                onClick={() => setIsEditingProject(false)}
+                className="text-noir-400 hover:text-noir-900 dark:hover:text-white text-xs font-mono uppercase"
+              >
+                Close (Esc)
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveProject} className="space-y-4 text-xs font-sans">
+              <div>
+                <label className="text-[10px] uppercase font-mono text-noir-400 block mb-1">
+                  Project Title *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={projectForm.title || ""}
+                  onChange={(e) => setProjectForm({ ...projectForm, title: e.target.value })}
+                  className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-4 py-2.5 text-xs text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                />
+              </div>
+
+              <div>
+                <label className="text-[10px] uppercase font-mono text-noir-400 block mb-1">
+                  Subtitle / One-line statement
+                </label>
+                <input
+                  type="text"
+                  value={projectForm.subtitle || ""}
+                  onChange={(e) => setProjectForm({ ...projectForm, subtitle: e.target.value })}
+                  className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-4 py-2.5 text-xs text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-[10px] uppercase font-mono text-noir-400 block mb-1">
+                    Category *
+                  </label>
+                  <select
+                    value={projectForm.category}
+                    onChange={(e) => setProjectForm({ ...projectForm, category: e.target.value })}
+                    className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-4 py-2.5 text-xs text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                  >
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.name}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-[10px] uppercase font-mono text-noir-400 block mb-1">
+                    Date
+                  </label>
+                  <input
+                    type="text"
+                    value={projectForm.date || ""}
+                    onChange={(e) => setProjectForm({ ...projectForm, date: e.target.value })}
+                    className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-4 py-2.5 text-xs text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-[10px] uppercase font-mono text-noir-400 block mb-1">
+                    Location
+                  </label>
+                  <input
+                    type="text"
+                    value={projectForm.location || ""}
+                    onChange={(e) => setProjectForm({ ...projectForm, location: e.target.value })}
+                    className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-4 py-2.5 text-xs text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[10px] uppercase font-mono text-noir-400 block mb-1">
+                    Client / Publication
+                  </label>
+                  <input
+                    type="text"
+                    value={projectForm.client || ""}
+                    onChange={(e) => setProjectForm({ ...projectForm, client: e.target.value })}
+                    className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-4 py-2.5 text-xs text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-[10px] uppercase font-mono text-noir-400 block">
+                    Cover Image URL (Cloudinary 18web) *
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMediaPickerTarget("projectCover");
+                      setIsMediaPickerOpen(true);
+                    }}
+                    className="text-[10px] font-mono uppercase text-forest hover:underline flex items-center gap-1"
+                  >
+                    <Cloud size={12} />
+                    <span>Pick from Cloudinary 18web</span>
+                  </button>
+                </div>
+                <input
+                  type="url"
+                  required
+                  value={projectForm.coverImage || ""}
+                  onChange={(e) => setProjectForm({ ...projectForm, coverImage: e.target.value })}
+                  className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-4 py-2.5 text-xs text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                />
+              </div>
+
+              <div>
+                <label className="text-[10px] uppercase font-mono text-noir-400 block mb-1">
+                  Project Description
+                </label>
+                <textarea
+                  rows={3}
+                  value={projectForm.description || ""}
+                  onChange={(e) => setProjectForm({ ...projectForm, description: e.target.value })}
+                  className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-4 py-2.5 text-xs text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                />
+              </div>
+
+              <div>
+                <label className="flex items-center gap-2 cursor-pointer pt-2">
+                  <input
+                    type="checkbox"
+                    checked={projectForm.featured || false}
+                    onChange={(e) => setProjectForm({ ...projectForm, featured: e.target.checked })}
+                    className="w-4 h-4 accent-forest"
+                  />
+                  <span className="font-medium text-noir-900 dark:text-offwhite">
+                    Feature on Homepage Curated Stories
+                  </span>
+                </label>
+              </div>
+
+              <div className="pt-4 flex items-center justify-end gap-3 border-t border-black/10 dark:border-white/10">
+                <button
+                  type="button"
+                  onClick={() => setIsEditingProject(false)}
+                  className="px-4 py-2.5 border border-black/15 dark:border-white/15 text-xs uppercase tracking-widest font-mono"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-6 py-2.5 bg-noir-900 text-offwhite dark:bg-offwhite dark:text-noir-900 text-xs uppercase tracking-widest font-mono hover:bg-forest hover:text-white transition-colors"
+                >
+                  Save Project
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Cloudinary Media Picker Modal */}
+      {isMediaPickerOpen && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+          <div className="bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 max-w-4xl w-full p-6 sm:p-8 space-y-6 max-h-[85vh] overflow-y-auto shadow-2xl">
+            <div className="flex items-center justify-between pb-4 border-b border-black/10 dark:border-white/10">
+              <div className="flex items-center gap-2 text-forest">
+                <Cloud size={18} />
+                <h3 className="font-serif text-xl text-noir-900 dark:text-offwhite">
+                  Pick from Cloudinary &ldquo;18web&rdquo; Folder
+                </h3>
+              </div>
+              <button
+                onClick={() => setIsMediaPickerOpen(false)}
+                className="text-noir-400 hover:text-noir-900 dark:hover:text-white text-xs font-mono uppercase"
+              >
+                Close (Esc)
+              </button>
+            </div>
+
+            <p className="text-xs text-noir-500 font-sans">
+              Click any photo from your Cloudinary folder <strong className="text-forest">18web</strong> to select it.
+            </p>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+              {cloudinaryAssets.map((asset) => (
+                <div
+                  key={asset.public_id}
+                  onClick={() => handleSelectCloudinaryAsset(asset.secure_url)}
+                  className="group cursor-pointer border border-black/10 dark:border-white/10 p-2 hover:border-forest transition-all bg-offwhite-alt dark:bg-noir-950 flex flex-col justify-between"
+                >
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-900 mb-2">
+                    <Image
+                      src={asset.secure_url}
+                      alt={asset.public_id}
+                      fill
+                      sizes="200px"
+                      className="object-cover group-hover:scale-105 transition-transform"
+                    />
+                  </div>
+                  <span className="text-[9px] font-mono text-noir-500 truncate block">
+                    {asset.public_id.replace("18web/", "")}
+                  </span>
+                  <button className="mt-2 w-full py-1 bg-noir-900 text-white dark:bg-white dark:text-black text-[9px] font-mono uppercase opacity-0 group-hover:opacity-100 transition-opacity">
+                    Select This
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

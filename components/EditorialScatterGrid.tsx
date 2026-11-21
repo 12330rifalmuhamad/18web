@@ -1,0 +1,217 @@
+"use client";
+
+import React, { useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { ArrowUpRight, Eye } from "lucide-react";
+import Lightbox from "./Lightbox";
+import { GalleryImage } from "@/lib/types";
+
+export default function EditorialScatterGrid() {
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [selectedIdx, setSelectedIdx] = useState(0);
+
+  // Scattered photos inspired directly by the reference editorial layout, using Cloudinary 18web assets
+  const scatterImages: (GalleryImage & {
+    title: string;
+    category: string;
+    posClass: string;
+    widthClass: string;
+    heightClass: string;
+    rotationClass?: string;
+  })[] = [
+    {
+      id: "sc-1",
+      url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254640/18web/product-essence-botanique.jpg",
+      title: "Prism & Caustic",
+      caption: "Macro light refractions through crystal flacon",
+      category: "Still Life",
+      posClass: "lg:top-[4%] lg:left-[18%]",
+      widthClass: "w-[110px] md:w-[130px] lg:w-[150px]",
+      heightClass: "h-[140px] md:h-[160px] lg:h-[180px]",
+    },
+    {
+      id: "sc-2",
+      url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254637/18web/portrait-window-shadows.jpg",
+      title: "Gentle Touch",
+      caption: "Hand against chalked limestone, 35mm study",
+      category: "Fine Art",
+      posClass: "lg:top-[6%] lg:left-[30%]",
+      widthClass: "w-[100px] md:w-[110px] lg:w-[125px]",
+      heightClass: "h-[130px] md:h-[150px] lg:h-[165px]",
+    },
+    {
+      id: "sc-3",
+      url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254635/18web/prewedding-nisa-fathir-intimate.jpg",
+      title: "Velvet Reverie",
+      caption: "Intimate parlor conversation at twilight",
+      category: "Prewedding",
+      posClass: "lg:top-[22%] lg:left-[5%]",
+      widthClass: "w-[150px] md:w-[180px] lg:w-[200px]",
+      heightClass: "h-[190px] md:h-[220px] lg:h-[250px]",
+    },
+    {
+      id: "sc-4",
+      url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254637/18web/portrait-raw-gaze-study.jpg",
+      title: "Solitude & Oak",
+      caption: "Resting gaze upon vintage bistro chair",
+      category: "Portrait",
+      posClass: "lg:top-[40%] lg:left-[26%]",
+      widthClass: "w-[170px] md:w-[200px] lg:w-[220px]",
+      heightClass: "h-[220px] md:h-[260px] lg:h-[280px]",
+    },
+    {
+      id: "sc-5",
+      url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254630/18web/wedding-veil-breeze.jpg",
+      title: "Morning Linen",
+      caption: "Sunlit daylight studio lounging",
+      category: "Lifestyle",
+      posClass: "lg:top-[56%] lg:left-[11%]",
+      widthClass: "w-[160px] md:w-[190px] lg:w-[210px]",
+      heightClass: "h-[200px] md:h-[230px] lg:h-[250px]",
+    },
+    {
+      id: "sc-6",
+      url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254631/18web/wedding-solitude-reflection.jpg",
+      title: "Epistle & Pearl",
+      caption: "Handmade botanical stationery & heirloom ear drop",
+      category: "Detail",
+      posClass: "lg:top-[34%] lg:left-[50%]",
+      widthClass: "w-[100px] md:w-[115px] lg:w-[130px]",
+      heightClass: "h-[130px] md:h-[145px] lg:h-[160px]",
+    },
+    {
+      id: "sc-7",
+      url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254629/18web/wedding-whispers-cover.jpg",
+      title: "Carefree Bloom",
+      caption: "Afternoon unhurried slumber on linen",
+      category: "Intimate",
+      posClass: "lg:top-[34%] lg:left-[61%]",
+      widthClass: "w-[100px] md:w-[115px] lg:w-[130px]",
+      heightClass: "h-[130px] md:h-[145px] lg:h-[160px]",
+    },
+    {
+      id: "sc-8",
+      url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254639/18web/fashion-nocturne-silhouette.jpg",
+      title: "The Noir Jacket",
+      caption: "Raw concrete studio standing posture, Autumn editorial",
+      category: "Fashion",
+      posClass: "lg:top-[12%] lg:left-[69%]",
+      widthClass: "w-[200px] md:w-[240px] lg:w-[270px]",
+      heightClass: "h-[270px] md:h-[320px] lg:h-[360px]",
+    },
+    {
+      id: "sc-9",
+      url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254633/18web/graduation-cohort-celebration.jpg",
+      title: "UNSIKA Cohort",
+      caption: "Academic achievement milestone portrait",
+      category: "Graduation",
+      posClass: "lg:top-[58%] lg:left-[60%]",
+      widthClass: "w-[170px] md:w-[200px] lg:w-[220px]",
+      heightClass: "h-[230px] md:h-[270px] lg:h-[300px]",
+    },
+    {
+      id: "sc-10",
+      url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254641/18web/street-urban-pulse-midnight.jpg",
+      title: "Sovereign Pose",
+      caption: "Seated posture under directional softbox",
+      category: "Portrait",
+      posClass: "lg:top-[52%] lg:left-[83%]",
+      widthClass: "w-[150px] md:w-[180px] lg:w-[195px]",
+      heightClass: "h-[200px] md:h-[235px] lg:h-[260px]",
+    },
+  ];
+
+  const openPhoto = (idx: number) => {
+    setSelectedIdx(idx);
+    setLightboxOpen(true);
+  };
+
+  return (
+    <section id="editorial-canvas" className="py-24 md:py-36 bg-offwhite dark:bg-noir-950 transition-colors duration-500 overflow-hidden">
+      <div className="max-w-7xl mx-auto px-6 md:px-12 mb-12">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-black/10 dark:border-white/10 pb-8">
+          <div>
+            <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-noir-400 block mb-3">
+              Editorial Showcase
+            </span>
+            <h2 className="font-serif text-3xl md:text-5xl font-light text-noir-900 dark:text-offwhite">
+              The Scattered <span className="italic font-normal">Archive</span>
+            </h2>
+          </div>
+          <p className="text-xs md:text-sm text-noir-500 dark:text-noir-300 font-sans max-w-md leading-relaxed tracking-wide">
+            Delapanbelas Project asymmetric tapestry celebrating light, fabric, and human expression. Click any composition to inspect in high resolution.
+          </p>
+        </div>
+      </div>
+
+      {/* Large Editorial Scattered Canvas (Desktop / Tablet) */}
+      <div className="hidden lg:block relative max-w-7xl mx-auto h-[1050px] w-full px-6">
+        {scatterImages.map((photo, idx) => (
+          <div
+            key={photo.id}
+            onClick={() => openPhoto(idx)}
+            className={`absolute ${photo.posClass} ${photo.widthClass} ${photo.heightClass} cursor-pointer group transition-all duration-700 ease-out hover:z-30 hover:scale-105`}
+          >
+            <div className="relative w-full h-full shadow-[0_15px_35px_rgba(0,0,0,0.08)] dark:shadow-[0_15px_35px_rgba(0,0,0,0.4)] overflow-hidden bg-neutral-200 dark:bg-neutral-800">
+              <Image
+                src={photo.url}
+                alt={photo.title}
+                fill
+                sizes="(max-width: 1200px) 30vw, 25vw"
+                className="object-cover transition-transform duration-700 group-hover:scale-110"
+              />
+              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-3 text-white">
+                <span className="text-[8px] uppercase tracking-[0.2em] font-mono text-white/70">
+                  {photo.category}
+                </span>
+                <span className="font-serif text-xs italic tracking-wide">
+                  {photo.title}
+                </span>
+                <span className="mt-1 flex items-center gap-1 text-[9px] uppercase tracking-widest text-white/80">
+                  <Eye size={10} /> View Full
+                </span>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Responsive Grid for Mobile & Tablet */}
+      <div className="lg:hidden max-w-7xl mx-auto px-6 grid grid-cols-2 sm:grid-cols-3 gap-4">
+        {scatterImages.map((photo, idx) => (
+          <div
+            key={photo.id}
+            onClick={() => openPhoto(idx)}
+            className="group cursor-pointer flex flex-col"
+          >
+            <div className="relative aspect-[3/4] w-full overflow-hidden bg-neutral-200 dark:bg-neutral-800 mb-2">
+              <Image
+                src={photo.url}
+                alt={photo.title}
+                fill
+                sizes="(max-width: 768px) 50vw, 33vw"
+                className="object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+            </div>
+            <span className="text-[8px] uppercase tracking-[0.2em] font-mono text-noir-400">
+              {photo.category}
+            </span>
+            <span className="font-serif text-xs text-noir-900 dark:text-offwhite truncate">
+              {photo.title}
+            </span>
+          </div>
+        ))}
+      </div>
+
+      {/* Lightbox Modal */}
+      <Lightbox
+        images={scatterImages}
+        currentIndex={selectedIdx}
+        isOpen={lightboxOpen}
+        onClose={() => setLightboxOpen(false)}
+        onNavigate={(idx) => setSelectedIdx(idx)}
+      />
+    </section>
+  );
+}
