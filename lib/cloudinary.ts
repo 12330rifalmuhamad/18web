@@ -16,11 +16,15 @@ export interface CloudinaryAsset {
   created_at: string;
 }
 
-export async function getCloudinaryFolderAssets(folder: string = "18web"): Promise<CloudinaryAsset[]> {
+export async function getCloudinaryFolderAssets(folder: string = "public/18web"): Promise<CloudinaryAsset[]> {
   try {
-    // Search for assets in the specified folder
+    // Normalize target folder to include public/
+    const targetFolder = folder.startsWith("public/") ? folder : `public/${folder}`;
+    const legacyFolder = folder.replace(/^public\//, "");
+
+    // 1. Search expression matching asset_folder or folder prefix
     const result = await cloudinary.search
-      .expression(`folder:${folder}/* OR folder:${folder}`)
+      .expression(`asset_folder:"${targetFolder}" OR asset_folder:"${legacyFolder}" OR folder:"${targetFolder}/*" OR folder:"${legacyFolder}/*"`)
       .sort_by("created_at", "desc")
       .max_results(100)
       .execute();
@@ -36,10 +40,29 @@ export async function getCloudinaryFolderAssets(folder: string = "18web"): Promi
       }));
     }
 
-    // Fallback: list by prefix if search has 0 results
+    // 2. Fallback: query resources_by_asset_folder
+    try {
+      const assetFolderResult = await cloudinary.api.resources_by_asset_folder(targetFolder, {
+        max_results: 100,
+      });
+      if (assetFolderResult.resources && assetFolderResult.resources.length > 0) {
+        return assetFolderResult.resources.map((res: any) => ({
+          public_id: res.public_id,
+          secure_url: res.secure_url,
+          format: res.format,
+          width: res.width,
+          height: res.height,
+          created_at: res.created_at,
+        }));
+      }
+    } catch {
+      // Continue to prefix fallback
+    }
+
+    // 3. Fallback: list by prefix
     const prefixResult = await cloudinary.api.resources({
       type: "upload",
-      prefix: folder,
+      prefix: targetFolder,
       max_results: 100,
     });
 
@@ -53,22 +76,27 @@ export async function getCloudinaryFolderAssets(folder: string = "18web"): Promi
     }));
   } catch (err) {
     console.warn("Cloudinary folder search warning:", err);
-    // Return empty array if folder is newly created or empty
     return [];
   }
 }
 
 export async function uploadToCloudinary(
   fileBase64OrBuffer: string,
-  folder: string = "18web"
-): Promise<{ secure_url: string; public_id: string }> {
+  folder: string = "public/18web"
+): Promise<{ secure_url: string; public_id: string; asset_folder?: string }> {
+  const targetFolder = folder.startsWith("public/") ? folder : `public/${folder}`;
+
   const uploadResponse = await cloudinary.uploader.upload(fileBase64OrBuffer, {
-    folder: folder,
+    folder: targetFolder,
+    asset_folder: targetFolder,
+    use_filename: true,
+    unique_filename: true,
     resource_type: "auto",
   });
   return {
     secure_url: uploadResponse.secure_url,
     public_id: uploadResponse.public_id,
+    asset_folder: uploadResponse.asset_folder,
   };
 }
 

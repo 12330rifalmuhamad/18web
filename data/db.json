@@ -11,7 +11,7 @@
       "client": "Elena & Marcus",
       "featured": true,
       "aspectRatio": "portrait",
-      "coverImage": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254629/18web/wedding-whispers-cover.jpg",
+      "coverImage": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795439568/eg9xqwr2kuvo6vubmuyx.jpg",
       "description": "Bathed in the golden dusk of the Indian Ocean, Elena and Marcus pledged their lives in an intimate ceremony with only twenty close guests. Our approach embraced natural ocean breeze, filmic warmth, and quiet unposed gestures.",
       "story": "Every photograph was captured with prime lenses wide open, honoring the raw poetry of vows spoken against crashing waves and twilight hues.",
       "images": [
@@ -90,7 +90,7 @@
       "client": "Nisa & Fathir",
       "featured": true,
       "aspectRatio": "landscape",
-      "coverImage": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254635/18web/prewedding-nisa-fathir-intimate.jpg",
+      "coverImage": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795439567/zoub6lk7gv1ybienhlhw.jpg",
       "description": "Stunning cinematic black and white engagement session showing raw intimacy, unscripted glances, and natural motion.",
       "story": "Delapanbelas provided unified visual direction with our signature typographical layouts and tone grading.",
       "images": [
@@ -431,12 +431,51 @@
     "heroHeadline": "Capturing Moments, Creating Stories.",
     "heroSubtitle": "A creative agency, photography, and cinematic storytelling studio based in Karawang, Indonesia. We make ideas work.",
     "heroCtaText": "Explore Portfolio",
+    "heroSlides": [
+      {
+        "id": "slide-1",
+        "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795439568/eg9xqwr2kuvo6vubmuyx.jpg",
+        "title": "Elena & Marcus",
+        "location": "Uluwatu, Bali",
+        "category": "Matrimonial Editorial",
+        "headline": "Capturing Moments, Creating Stories.",
+        "subtitle": "Delapan Belas — An independent fine-art photography studio & creative agency dedicated to cinematic observation, generous composition, and intimate storytelling."
+      },
+      {
+        "id": "slide-2",
+        "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254633/18web/graduation-cohort-celebration.jpg",
+        "title": "UNSIKA Subhakti Class",
+        "location": "Karawang, Indonesia",
+        "category": "Graduation Honor",
+        "headline": "Aura of Youth, Eternal Triumph.",
+        "subtitle": "Reimagining graduation documentation as fine art. Moving beyond standard studio setups into natural light architectural portraits celebrating intellect and individuality."
+      },
+      {
+        "id": "slide-3",
+        "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254635/18web/prewedding-nisa-fathir-intimate.jpg",
+        "title": "Nisa & Fathir",
+        "location": "Karawang, West Java",
+        "category": "Cinematic Prewedding",
+        "headline": "Golden Hour, Quiet Devotion.",
+        "subtitle": "Intimate destination and studio love sessions designed around authentic tenderness and quiet cinematic frames."
+      },
+      {
+        "id": "slide-4",
+        "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254639/18web/fashion-nocturne-silhouette.jpg",
+        "title": "Nocturne Atelier",
+        "location": "Studio Delapan Belas",
+        "category": "High Fashion & Editorial",
+        "headline": "Sculpted Shadow, Pure Texture.",
+        "subtitle": "Contemporary luxury, lookbooks and haute couture narratives engineered for maximum visual resonance."
+      }
+    ],
+    "heroAutoplayInterval": 6,
     "bioShort": "Based in Karawang, Indonesia, Delapanbelas.project is a creative agency and photography studio dedicated to capturing achievements, milestones, and celebrations with an editorial-grade aesthetic.",
     "bioLong": "Founded on the belief that photography is visual poetry, Delapan Belas operates at the intersection of contemporary luxury, cinematic observation, and deep human connection. We have collaborated with couples, academic institutions, and brands across Indonesia.",
     "philosophy": "The photograph is not an attempt to freeze time, but a quiet commitment to honor the feeling that lived inside it.",
     "approach": "We reject formulaic poses and artificial filters. Every project begins with dialogue, moodboards, and intentional observation, creating a calm atmosphere where genuine emotions unfold.",
     "founderName": "Delapan Belas Creative Team",
-    "founderImage": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254637/18web/portrait-raw-gaze-study.jpg",
+    "founderImage": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795439568/eg9xqwr2kuvo6vubmuyx.jpg",
     "whatsappNumber": "+6283806123055",
     "contactEmail": "delapanbelas.pro@gmail.com",
     "instagramHandle": "@delapanbelas.project",

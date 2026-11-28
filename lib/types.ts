@@ -6,6 +6,18 @@ export interface GalleryImage {
   featuredInEditorial?: boolean;
 }
 
+export interface HeroSlide {
+  id: string;
+  url: string;
+  title: string;
+  location: string;
+  category: string;
+  headline?: string;
+  subtitle?: string;
+  ctaText?: string;
+  ctaLink?: string;
+}
+
 export interface Project {
   id: string;
   slug: string;
@@ -66,6 +78,8 @@ export interface WebsiteSettings {
   heroHeadline: string;
   heroSubtitle: string;
   heroCtaText: string;
+  heroSlides?: HeroSlide[];
+  heroAutoplayInterval?: number;
   bioShort: string;
   bioLong: string;
   philosophy: string;

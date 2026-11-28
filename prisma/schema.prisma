@@ -1,0 +1,136 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Project {
+  id          String         @id @default(cuid())
+  slug        String         @unique
+  title       String
+  subtitle    String
+  category    String
+  date        String
+  location    String
+  client      String?
+  featured    Boolean        @default(false)
+  aspectRatio String         @default("portrait")
+  coverImage  String
+  description String         @db.Text
+  story       String?        @db.Text
+  tags        String[]       @default([])
+  order       Int            @default(0)
+  images      GalleryImage[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+}
+
+model GalleryImage {
+  id                  String   @id @default(cuid())
+  url                 String
+  caption             String?
+  aspect              String   @default("portrait")
+  featuredInEditorial Boolean  @default(false)
+  order               Int      @default(0)
+  projectId           String
+  project             Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model Category {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  slug        String   @unique
+  description String?  @db.Text
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Service {
+  id           String   @id @default(cuid())
+  name         String
+  tagline      String
+  description  String   @db.Text
+  price        String
+  deliverables String[] @default([])
+  image        String
+  categoryRef  String
+  order        Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Inquiry {
+  id            String   @id @default(cuid())
+  name          String
+  email         String
+  whatsapp      String
+  service       String
+  eventDate     String
+  eventLocation String
+  budget        String
+  message       String   @db.Text
+  status        String   @default("new")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model HeroSlide {
+  id        String   @id @default(cuid())
+  url       String
+  title     String
+  location  String
+  category  String
+  headline  String?
+  subtitle  String?  @db.Text
+  ctaText   String?
+  ctaLink   String?
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model WebsiteSettings {
+  id                   String   @id @default("settings-1")
+  studioName           String   @default("DELAPAN BELAS.")
+  monogram             String   @default("DB")
+  domain               String   @default("delapanbelas.pro")
+  logoUrl              String
+  tagline              String
+  subTagline           String   @db.Text
+  heroHeadline         String
+  heroSubtitle         String   @db.Text
+  heroCtaText          String
+  heroAutoplayInterval Int      @default(6)
+  bioShort             String   @db.Text
+  bioLong              String   @db.Text
+  philosophy           String   @db.Text
+  approach             String   @db.Text
+  founderName          String
+  founderImage         String
+  whatsappNumber       String
+  contactEmail         String
+  instagramHandle      String
+  behanceUrl           String
+  location             String
+  operatingHours       String
+  rightClickProtection Boolean  @default(false)
+  enableCustomCursor   Boolean  @default(true)
+  defaultTheme         String   @default("light")
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+}
+
+model AdminUser {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  role      String   @default("ADMIN")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

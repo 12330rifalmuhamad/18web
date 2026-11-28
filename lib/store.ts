@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
-import { Project, Category, Service, Inquiry, WebsiteSettings } from "./types";
+import { Project, Category, Service, Inquiry, WebsiteSettings, HeroSlide } from "./types";
+import prisma from "./prisma";
 
 const DATA_FILE = path.join(process.cwd(), "data", "db.json");
 
@@ -232,6 +233,45 @@ const defaultSettings: WebsiteSettings = {
   heroHeadline: "Capturing Moments, Creating Stories.",
   heroSubtitle: "A creative agency, photography, and cinematic storytelling studio based in Karawang, Indonesia. We make ideas work.",
   heroCtaText: "Explore Portfolio",
+  heroSlides: [
+    {
+      id: "slide-1",
+      url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795439568/eg9xqwr2kuvo6vubmuyx.jpg",
+      title: "Elena & Marcus",
+      location: "Uluwatu, Bali",
+      category: "Matrimonial Editorial",
+      headline: "Capturing Moments, Creating Stories.",
+      subtitle: "Delapan Belas — An independent fine-art photography studio & creative agency dedicated to cinematic observation, generous composition, and intimate storytelling.",
+    },
+    {
+      id: "slide-2",
+      url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254633/18web/graduation-cohort-celebration.jpg",
+      title: "UNSIKA Subhakti Class",
+      location: "Karawang, Indonesia",
+      category: "Graduation Honor",
+      headline: "Aura of Youth, Eternal Triumph.",
+      subtitle: "Reimagining graduation documentation as fine art. Moving beyond standard studio setups into natural light architectural portraits celebrating intellect and individuality.",
+    },
+    {
+      id: "slide-3",
+      url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254635/18web/prewedding-nisa-fathir-intimate.jpg",
+      title: "Nisa & Fathir",
+      location: "Karawang, West Java",
+      category: "Cinematic Prewedding",
+      headline: "Golden Hour, Quiet Devotion.",
+      subtitle: "Intimate destination and studio love sessions designed around authentic tenderness and quiet cinematic frames.",
+    },
+    {
+      id: "slide-4",
+      url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254639/18web/fashion-nocturne-silhouette.jpg",
+      title: "Nocturne Atelier",
+      location: "Studio Delapan Belas",
+      category: "High Fashion & Editorial",
+      headline: "Sculpted Shadow, Pure Texture.",
+      subtitle: "Contemporary luxury, lookbooks and haute couture narratives engineered for maximum visual resonance.",
+    },
+  ],
+  heroAutoplayInterval: 6,
   bioShort: "Based in Karawang, Indonesia, Delapanbelas.project is a creative agency and photography studio dedicated to capturing achievements, milestones, and celebrations with an editorial-grade aesthetic.",
   bioLong: "Founded on the belief that photography is visual poetry, Delapan Belas operates at the intersection of contemporary luxury, cinematic observation, and deep human connection. We have collaborated with couples, academic institutions, and brands across Indonesia.",
   philosophy: "The photograph is not an attempt to freeze time, but a quiet commitment to honor the feeling that lived inside it.",
@@ -330,26 +370,160 @@ function writeDB(data: DatabaseSchema) {
 }
 
 export const getProjects = async (): Promise<Project[]> => {
+  try {
+    const dbProjects = await prisma.project.findMany({
+      include: {
+        images: {
+          orderBy: { order: "asc" },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+    if (dbProjects && dbProjects.length > 0) {
+      return dbProjects.map((p) => ({
+        id: p.id,
+        slug: p.slug,
+        title: p.title,
+        subtitle: p.subtitle,
+        category: p.category,
+        date: p.date,
+        location: p.location,
+        client: p.client || undefined,
+        featured: p.featured,
+        coverImage: p.coverImage,
+        aspectRatio: (p.aspectRatio as "portrait" | "landscape" | "square") || "portrait",
+        description: p.description,
+        story: p.story || undefined,
+        tags: p.tags,
+        images: p.images.map((img) => ({
+          id: img.id,
+          url: img.url,
+          caption: img.caption || undefined,
+          aspect: (img.aspect as "portrait" | "landscape" | "square") || "portrait",
+          featuredInEditorial: img.featuredInEditorial,
+        })),
+      }));
+    }
+  } catch (err) {
+    console.warn("Prisma getProjects fallback to JSON store:", (err as Error).message);
+  }
   return readDB().projects;
 };
 
 export const getProjectBySlug = async (slug: string): Promise<Project | null> => {
+  try {
+    const p = await prisma.project.findFirst({
+      where: {
+        OR: [{ slug }, { id: slug }],
+      },
+      include: {
+        images: {
+          orderBy: { order: "asc" },
+        },
+      },
+    });
+    if (p) {
+      return {
+        id: p.id,
+        slug: p.slug,
+        title: p.title,
+        subtitle: p.subtitle,
+        category: p.category,
+        date: p.date,
+        location: p.location,
+        client: p.client || undefined,
+        featured: p.featured,
+        coverImage: p.coverImage,
+        aspectRatio: (p.aspectRatio as "portrait" | "landscape" | "square") || "portrait",
+        description: p.description,
+        story: p.story || undefined,
+        tags: p.tags,
+        images: p.images.map((img) => ({
+          id: img.id,
+          url: img.url,
+          caption: img.caption || undefined,
+          aspect: (img.aspect as "portrait" | "landscape" | "square") || "portrait",
+          featuredInEditorial: img.featuredInEditorial,
+        })),
+      };
+    }
+  } catch (err) {
+    console.warn("Prisma getProjectBySlug fallback to JSON store:", (err as Error).message);
+  }
   const projects = readDB().projects;
   return projects.find((p) => p.slug === slug || p.id === slug) || null;
 };
 
 export const createProject = async (data: Omit<Project, "id">): Promise<Project> => {
-  const db = readDB();
+  const newId = `proj-${Date.now()}`;
   const newProject: Project = {
     ...data,
-    id: `proj-${Date.now()}`,
+    id: newId,
   };
+
+  try {
+    await prisma.project.create({
+      data: {
+        id: newId,
+        slug: data.slug,
+        title: data.title,
+        subtitle: data.subtitle || "",
+        category: data.category,
+        date: data.date,
+        location: data.location,
+        client: data.client || "",
+        featured: Boolean(data.featured),
+        aspectRatio: data.aspectRatio || "portrait",
+        coverImage: data.coverImage,
+        description: data.description,
+        story: data.story || "",
+        tags: data.tags || [],
+        images: {
+          create: (data.images || []).map((img, idx) => ({
+            id: img.id || `img-${newId}-${idx}`,
+            url: img.url,
+            caption: img.caption || "",
+            aspect: img.aspect || "portrait",
+            featuredInEditorial: Boolean(img.featuredInEditorial),
+            order: idx,
+          })),
+        },
+      },
+    });
+  } catch (err) {
+    console.warn("Prisma createProject error:", (err as Error).message);
+  }
+
+  const db = readDB();
   db.projects.unshift(newProject);
   writeDB(db);
   return newProject;
 };
 
 export const updateProject = async (id: string, data: Partial<Project>): Promise<Project | null> => {
+  try {
+    await prisma.project.updateMany({
+      where: { OR: [{ id }, { slug: id }] },
+      data: {
+        ...(data.slug && { slug: data.slug }),
+        ...(data.title && { title: data.title }),
+        ...(data.subtitle !== undefined && { subtitle: data.subtitle }),
+        ...(data.category && { category: data.category }),
+        ...(data.date && { date: data.date }),
+        ...(data.location && { location: data.location }),
+        ...(data.client !== undefined && { client: data.client }),
+        ...(data.featured !== undefined && { featured: data.featured }),
+        ...(data.aspectRatio && { aspectRatio: data.aspectRatio }),
+        ...(data.coverImage && { coverImage: data.coverImage }),
+        ...(data.description && { description: data.description }),
+        ...(data.story !== undefined && { story: data.story }),
+        ...(data.tags && { tags: data.tags }),
+      },
+    });
+  } catch (err) {
+    console.warn("Prisma updateProject error:", (err as Error).message);
+  }
+
   const db = readDB();
   const index = db.projects.findIndex((p) => p.id === id || p.slug === id);
   if (index === -1) return null;
@@ -359,6 +533,14 @@ export const updateProject = async (id: string, data: Partial<Project>): Promise
 };
 
 export const deleteProject = async (id: string): Promise<boolean> => {
+  try {
+    await prisma.project.deleteMany({
+      where: { OR: [{ id }, { slug: id }] },
+    });
+  } catch (err) {
+    console.warn("Prisma deleteProject error:", (err as Error).message);
+  }
+
   const db = readDB();
   const initLength = db.projects.length;
   db.projects = db.projects.filter((p) => p.id !== id && p.slug !== id);
@@ -370,14 +552,65 @@ export const deleteProject = async (id: string): Promise<boolean> => {
 };
 
 export const getCategories = async (): Promise<Category[]> => {
+  try {
+    const cats = await prisma.category.findMany({
+      orderBy: { order: "asc" },
+    });
+    if (cats && cats.length > 0) {
+      return cats.map((c) => ({
+        id: c.id,
+        name: c.name,
+        slug: c.slug,
+        description: c.description || undefined,
+      }));
+    }
+  } catch (err) {
+    console.warn("Prisma getCategories fallback to JSON store:", (err as Error).message);
+  }
   return readDB().categories;
 };
 
 export const getServices = async (): Promise<Service[]> => {
+  try {
+    const srvs = await prisma.service.findMany({
+      orderBy: { order: "asc" },
+    });
+    if (srvs && srvs.length > 0) {
+      return srvs.map((s) => ({
+        id: s.id,
+        name: s.name,
+        tagline: s.tagline,
+        description: s.description,
+        price: s.price,
+        deliverables: s.deliverables,
+        image: s.image,
+        categoryRef: s.categoryRef,
+      }));
+    }
+  } catch (err) {
+    console.warn("Prisma getServices fallback to JSON store:", (err as Error).message);
+  }
   return readDB().services;
 };
 
 export const updateService = async (id: string, data: Partial<Service>): Promise<Service | null> => {
+  try {
+    await prisma.service.updateMany({
+      where: { id },
+      data: {
+        ...(data.name && { name: data.name }),
+        ...(data.tagline !== undefined && { tagline: data.tagline }),
+        ...(data.description && { description: data.description }),
+        ...(data.price && { price: data.price }),
+        ...(data.deliverables && { deliverables: data.deliverables }),
+        ...(data.image && { image: data.image }),
+        ...(data.categoryRef && { categoryRef: data.categoryRef }),
+      },
+    });
+  } catch (err) {
+    console.warn("Prisma updateService error:", (err as Error).message);
+  }
+
   const db = readDB();
   const index = db.services.findIndex((s) => s.id === id);
   if (index === -1) return null;
@@ -387,17 +620,44 @@ export const updateService = async (id: string, data: Partial<Service>): Promise
 };
 
 export const createService = async (data: Omit<Service, "id">): Promise<Service> => {
-  const db = readDB();
+  const newId = `srv-${Date.now()}`;
   const newService: Service = {
     ...data,
-    id: `srv-${Date.now()}`,
+    id: newId,
   };
+
+  try {
+    await prisma.service.create({
+      data: {
+        id: newId,
+        name: data.name,
+        tagline: data.tagline || "",
+        description: data.description,
+        price: data.price,
+        deliverables: data.deliverables,
+        image: data.image,
+        categoryRef: data.categoryRef,
+      },
+    });
+  } catch (err) {
+    console.warn("Prisma createService error:", (err as Error).message);
+  }
+
+  const db = readDB();
   db.services.push(newService);
   writeDB(db);
   return newService;
 };
 
 export const deleteService = async (id: string): Promise<boolean> => {
+  try {
+    await prisma.service.deleteMany({
+      where: { id },
+    });
+  } catch (err) {
+    console.warn("Prisma deleteService error:", (err as Error).message);
+  }
+
   const db = readDB();
   const initLength = db.services.length;
   db.services = db.services.filter((s) => s.id !== id);
@@ -409,23 +669,76 @@ export const deleteService = async (id: string): Promise<boolean> => {
 };
 
 export const getInquiries = async (): Promise<Inquiry[]> => {
+  try {
+    const inqs = await prisma.inquiry.findMany({
+      orderBy: { createdAt: "desc" },
+    });
+    if (inqs && inqs.length > 0) {
+      return inqs.map((i) => ({
+        id: i.id,
+        name: i.name,
+        email: i.email,
+        whatsapp: i.whatsapp,
+        service: i.service,
+        eventDate: i.eventDate,
+        eventLocation: i.eventLocation,
+        budget: i.budget,
+        message: i.message,
+        status: i.status as Inquiry["status"],
+        createdAt: i.createdAt.toISOString(),
+      }));
+    }
+  } catch (err) {
+    console.warn("Prisma getInquiries fallback to JSON store:", (err as Error).message);
+  }
   return readDB().inquiries;
 };
 
 export const createInquiry = async (data: Omit<Inquiry, "id" | "status" | "createdAt">): Promise<Inquiry> => {
-  const db = readDB();
+  const newId = `inq-${Date.now()}`;
+  const nowIso = new Date().toISOString();
   const newInq: Inquiry = {
     ...data,
-    id: `inq-${Date.now()}`,
+    id: newId,
     status: "new",
-    createdAt: new Date().toISOString(),
+    createdAt: nowIso,
   };
+
+  try {
+    await prisma.inquiry.create({
+      data: {
+        id: newId,
+        name: data.name,
+        email: data.email,
+        whatsapp: data.whatsapp,
+        service: data.service,
+        eventDate: data.eventDate,
+        eventLocation: data.eventLocation,
+        budget: data.budget,
+        message: data.message,
+        status: "new",
+      },
+    });
+  } catch (err) {
+    console.warn("Prisma createInquiry error:", (err as Error).message);
+  }
+
+  const db = readDB();
   db.inquiries.unshift(newInq);
   writeDB(db);
   return newInq;
 };
 
 export const updateInquiryStatus = async (id: string, status: Inquiry["status"]): Promise<Inquiry | null> => {
+  try {
+    await prisma.inquiry.update({
+      where: { id },
+      data: { status },
+    });
+  } catch (err) {
+    console.warn("Prisma updateInquiryStatus error:", (err as Error).message);
+  }
+
   const db = readDB();
   const index = db.inquiries.findIndex((i) => i.id === id);
   if (index === -1) return null;
@@ -435,6 +748,14 @@ export const updateInquiryStatus = async (id: string, status: Inquiry["status"])
 };
 
 export const deleteInquiry = async (id: string): Promise<boolean> => {
+  try {
+    await prisma.inquiry.delete({
+      where: { id },
+    });
+  } catch (err) {
+    console.warn("Prisma deleteInquiry error:", (err as Error).message);
+  }
+
   const db = readDB();
   const initLength = db.inquiries.length;
   db.inquiries = db.inquiries.filter((i) => i.id !== id);
@@ -446,10 +767,151 @@ export const deleteInquiry = async (id: string): Promise<boolean> => {
 };
 
 export const getSettings = async (): Promise<WebsiteSettings> => {
-  return readDB().settings;
+  try {
+    const [dbSettings, slides] = await Promise.all([
+      prisma.websiteSettings.findUnique({ where: { id: "settings-1" } }),
+      prisma.heroSlide.findMany({ orderBy: { order: "asc" } }),
+    ]);
+
+    if (dbSettings) {
+      return {
+        studioName: dbSettings.studioName,
+        monogram: dbSettings.monogram,
+        domain: dbSettings.domain,
+        logoUrl: dbSettings.logoUrl,
+        tagline: dbSettings.tagline,
+        subTagline: dbSettings.subTagline,
+        heroHeadline: dbSettings.heroHeadline,
+        heroSubtitle: dbSettings.heroSubtitle,
+        heroCtaText: dbSettings.heroCtaText,
+        heroAutoplayInterval: dbSettings.heroAutoplayInterval,
+        heroSlides: slides.map((sl) => ({
+          id: sl.id,
+          url: sl.url,
+          title: sl.title,
+          location: sl.location,
+          category: sl.category,
+          headline: sl.headline || undefined,
+          subtitle: sl.subtitle || undefined,
+          ctaText: sl.ctaText || undefined,
+          ctaLink: sl.ctaLink || undefined,
+        })),
+        bioShort: dbSettings.bioShort,
+        bioLong: dbSettings.bioLong,
+        philosophy: dbSettings.philosophy,
+        approach: dbSettings.approach,
+        founderName: dbSettings.founderName,
+        founderImage: dbSettings.founderImage,
+        whatsappNumber: dbSettings.whatsappNumber,
+        contactEmail: dbSettings.contactEmail,
+        instagramHandle: dbSettings.instagramHandle,
+        behanceUrl: dbSettings.behanceUrl,
+        location: dbSettings.location,
+        operatingHours: dbSettings.operatingHours,
+        rightClickProtection: dbSettings.rightClickProtection,
+        enableCustomCursor: dbSettings.enableCustomCursor,
+        defaultTheme: (dbSettings.defaultTheme as "light" | "dark") || "light",
+      };
+    }
+  } catch (err) {
+    console.warn("Prisma getSettings fallback to JSON store:", (err as Error).message);
+  }
+
+  const db = readDB();
+  if (!db.settings.heroSlides || db.settings.heroSlides.length === 0) {
+    db.settings.heroSlides = defaultSettings.heroSlides;
+    db.settings.heroAutoplayInterval = db.settings.heroAutoplayInterval || 6;
+    writeDB(db);
+  }
+  return db.settings;
 };
 
 export const updateSettings = async (data: Partial<WebsiteSettings>): Promise<WebsiteSettings> => {
+  try {
+    await prisma.websiteSettings.upsert({
+      where: { id: "settings-1" },
+      update: {
+        ...(data.studioName && { studioName: data.studioName }),
+        ...(data.monogram && { monogram: data.monogram }),
+        ...(data.domain && { domain: data.domain }),
+        ...(data.logoUrl && { logoUrl: data.logoUrl }),
+        ...(data.tagline && { tagline: data.tagline }),
+        ...(data.subTagline && { subTagline: data.subTagline }),
+        ...(data.heroHeadline && { heroHeadline: data.heroHeadline }),
+        ...(data.heroSubtitle && { heroSubtitle: data.heroSubtitle }),
+        ...(data.heroCtaText && { heroCtaText: data.heroCtaText }),
+        ...(data.heroAutoplayInterval !== undefined && { heroAutoplayInterval: data.heroAutoplayInterval }),
+        ...(data.bioShort && { bioShort: data.bioShort }),
+        ...(data.bioLong && { bioLong: data.bioLong }),
+        ...(data.philosophy && { philosophy: data.philosophy }),
+        ...(data.approach && { approach: data.approach }),
+        ...(data.founderName && { founderName: data.founderName }),
+        ...(data.founderImage && { founderImage: data.founderImage }),
+        ...(data.whatsappNumber && { whatsappNumber: data.whatsappNumber }),
+        ...(data.contactEmail && { contactEmail: data.contactEmail }),
+        ...(data.instagramHandle && { instagramHandle: data.instagramHandle }),
+        ...(data.behanceUrl && { behanceUrl: data.behanceUrl }),
+        ...(data.location && { location: data.location }),
+        ...(data.operatingHours && { operatingHours: data.operatingHours }),
+        ...(data.rightClickProtection !== undefined && { rightClickProtection: data.rightClickProtection }),
+        ...(data.enableCustomCursor !== undefined && { enableCustomCursor: data.enableCustomCursor }),
+        ...(data.defaultTheme && { defaultTheme: data.defaultTheme }),
+      },
+      create: {
+        id: "settings-1",
+        studioName: data.studioName || "DELAPAN BELAS.",
+        monogram: data.monogram || "DB",
+        domain: data.domain || "delapanbelas.pro",
+        logoUrl: data.logoUrl || "",
+        tagline: data.tagline || "",
+        subTagline: data.subTagline || "",
+        heroHeadline: data.heroHeadline || "Capturing Moments, Creating Stories.",
+        heroSubtitle: data.heroSubtitle || "",
+        heroCtaText: data.heroCtaText || "Explore Portfolio",
+        heroAutoplayInterval: data.heroAutoplayInterval || 6,
+        bioShort: data.bioShort || "",
+        bioLong: data.bioLong || "",
+        philosophy: data.philosophy || "",
+        approach: data.approach || "",
+        founderName: data.founderName || "Delapan Belas Creative Team",
+        founderImage: data.founderImage || "",
+        whatsappNumber: data.whatsappNumber || "",
+        contactEmail: data.contactEmail || "",
+        instagramHandle: data.instagramHandle || "",
+        behanceUrl: data.behanceUrl || "",
+        location: data.location || "Karawang, West Java, Indonesia",
+        operatingHours: data.operatingHours || "",
+        rightClickProtection: Boolean(data.rightClickProtection),
+        enableCustomCursor: Boolean(data.enableCustomCursor ?? true),
+        defaultTheme: data.defaultTheme || "light",
+      },
+    });
+
+    if (data.heroSlides && Array.isArray(data.heroSlides)) {
+      // Re-create hero slides to preserve order
+      await prisma.heroSlide.deleteMany();
+      for (let i = 0; i < data.heroSlides.length; i++) {
+        const slide = data.heroSlides[i];
+        await prisma.heroSlide.create({
+          data: {
+            id: slide.id || `slide-${Date.now()}-${i}`,
+            url: slide.url,
+            title: slide.title,
+            location: slide.location,
+            category: slide.category,
+            headline: slide.headline || "",
+            subtitle: slide.subtitle || "",
+            ctaText: slide.ctaText || "Explore Portfolio",
+            ctaLink: slide.ctaLink || "/portfolio",
+            order: i,
+          },
+        });
+      }
+    }
+  } catch (err) {
+    console.warn("Prisma updateSettings error:", (err as Error).message);
+  }
+
   const db = readDB();
   db.settings = { ...db.settings, ...data };
   writeDB(db);

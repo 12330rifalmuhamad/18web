@@ -29,6 +29,8 @@ export default async function HomePage() {
           headline={settings.heroHeadline}
           subtitle={settings.heroSubtitle}
           ctaText={settings.heroCtaText}
+          slides={settings.heroSlides}
+          autoplayInterval={settings.heroAutoplayInterval}
         />
 
         {/* The Signature Scattered Fine-Art Editorial Grid (Reference Design) */}

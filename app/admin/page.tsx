@@ -36,10 +36,15 @@ import {
   Cloud,
   CheckCircle2,
   Copy,
-  RefreshCw
+  RefreshCw,
+  Sliders,
+  ChevronUp,
+  ChevronDown,
+  Play,
+  Pause
 } from "lucide-react";
 import DelapanBelasLogo from "@/components/DelapanBelasLogo";
-import { Project, Service, Category, Inquiry, WebsiteSettings, GalleryImage } from "@/lib/types";
+import { Project, Service, Category, Inquiry, WebsiteSettings, GalleryImage, HeroSlide } from "@/lib/types";
 
 interface CloudinaryAsset {
   public_id: string;
@@ -99,9 +104,25 @@ export default function AdminDashboardPage() {
     images: [],
   });
 
-  // Media Picker Modal (to pick an asset from Cloudinary into project or gallery)
+  // Media Picker Modal (to pick an asset from Cloudinary into project, gallery, or hero slide)
   const [isMediaPickerOpen, setIsMediaPickerOpen] = useState(false);
-  const [mediaPickerTarget, setMediaPickerTarget] = useState<"projectCover" | "galleryAdd" | "aboutImage">("projectCover");
+  const [mediaPickerTarget, setMediaPickerTarget] = useState<"projectCover" | "galleryAdd" | "aboutImage" | "heroSlide">("projectCover");
+
+  // Hero Slide Modal State
+  const [slideModalOpen, setSlideModalOpen] = useState(false);
+  const [editingSlideIndex, setEditingSlideIndex] = useState<number | null>(null);
+  const [slideForm, setSlideForm] = useState<HeroSlide>({
+    id: "",
+    url: "",
+    title: "",
+    location: "",
+    category: "",
+    headline: "",
+    subtitle: "",
+    ctaText: "",
+    ctaLink: "",
+  });
+  const [uploadingSlideImg, setUploadingSlideImg] = useState(false);
 
   // Photo URL adder for Gallery tab
   const [newPhotoUrl, setNewPhotoUrl] = useState("");
@@ -147,7 +168,7 @@ export default function AdminDashboardPage() {
   const fetchCloudinaryAssets = async () => {
     setLoadingCloudinary(true);
     try {
-      const res = await fetch("/api/cloudinary?folder=18web");
+      const res = await fetch("/api/cloudinary?folder=public/18web");
       const data = await res.json();
       if (data.success) {
         setCloudinaryAssets(data.data || []);
@@ -169,7 +190,7 @@ export default function AdminDashboardPage() {
     router.push("/admin/login");
   };
 
-  // Upload file directly to Cloudinary folder 18web
+  // Upload file directly to Cloudinary folder public/18web
   const handleCloudinaryFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -178,7 +199,7 @@ export default function AdminDashboardPage() {
     try {
       const formData = new FormData();
       formData.append("file", file);
-      formData.append("folder", "18web");
+      formData.append("folder", "public/18web");
 
       const res = await fetch("/api/cloudinary", {
         method: "POST",
@@ -187,7 +208,7 @@ export default function AdminDashboardPage() {
       const data = await res.json();
 
       if (data.success) {
-        alert("Photo uploaded successfully to Cloudinary folder 18web!");
+        alert("Photo uploaded successfully to Cloudinary folder public/18web!");
         fetchCloudinaryAssets();
       } else {
         alert("Upload error: " + (data.error || "Unknown"));
@@ -216,8 +237,160 @@ export default function AdminDashboardPage() {
       if (settings) {
         setSettings({ ...settings, founderImage: url });
       }
+    } else if (mediaPickerTarget === "heroSlide") {
+      setSlideForm((prev) => ({ ...prev, url }));
     }
     setIsMediaPickerOpen(false);
+  };
+
+  // Slide Management Helpers
+  const openAddSlideModal = () => {
+    setEditingSlideIndex(null);
+    setSlideForm({
+      id: `slide-${Date.now()}`,
+      url: cloudinaryAssets[0]?.secure_url || "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795439568/eg9xqwr2kuvo6vubmuyx.jpg",
+      title: "",
+      location: "Karawang, Indonesia",
+      category: "Editorial",
+      headline: "",
+      subtitle: "",
+      ctaText: "Explore Portfolio",
+      ctaLink: "/portfolio",
+    });
+    setSlideModalOpen(true);
+  };
+
+  const openEditSlideModal = (idx: number) => {
+    if (!settings || !settings.heroSlides) return;
+    setEditingSlideIndex(idx);
+    setSlideForm({ ...settings.heroSlides[idx] });
+    setSlideModalOpen(true);
+  };
+
+  const handleSaveSlideModal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!settings) return;
+    if (!slideForm.url.trim()) {
+      alert("Please provide an image URL for the slide.");
+      return;
+    }
+
+    const currentSlides = [...(settings.heroSlides || [])];
+    if (editingSlideIndex !== null && editingSlideIndex >= 0) {
+      currentSlides[editingSlideIndex] = slideForm;
+    } else {
+      currentSlides.push({
+        ...slideForm,
+        id: slideForm.id || `slide-${Date.now()}`,
+      });
+    }
+
+    const updatedSettings = {
+      ...settings,
+      heroSlides: currentSlides,
+    };
+    setSettings(updatedSettings);
+    setSlideModalOpen(false);
+
+    try {
+      const res = await fetch("/api/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updatedSettings),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSettings(data.data);
+      }
+    } catch (err) {
+      console.error("Failed to auto-save slide:", err);
+    }
+  };
+
+  const handleDeleteSlide = async (idx: number) => {
+    if (!settings || !settings.heroSlides) return;
+    if (!confirm("Are you sure you want to remove this hero slide?")) return;
+
+    const currentSlides = settings.heroSlides.filter((_, i) => i !== idx);
+    const updatedSettings = {
+      ...settings,
+      heroSlides: currentSlides,
+    };
+    setSettings(updatedSettings);
+
+    try {
+      const res = await fetch("/api/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updatedSettings),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSettings(data.data);
+      }
+    } catch (err) {
+      console.error("Failed to auto-save slide deletion:", err);
+    }
+  };
+
+  const handleMoveSlide = async (idx: number, direction: "up" | "down") => {
+    if (!settings || !settings.heroSlides) return;
+    const currentSlides = [...settings.heroSlides];
+    const targetIdx = direction === "up" ? idx - 1 : idx + 1;
+    if (targetIdx < 0 || targetIdx >= currentSlides.length) return;
+
+    const temp = currentSlides[idx];
+    currentSlides[idx] = currentSlides[targetIdx];
+    currentSlides[targetIdx] = temp;
+
+    const updatedSettings = {
+      ...settings,
+      heroSlides: currentSlides,
+    };
+    setSettings(updatedSettings);
+
+    try {
+      const res = await fetch("/api/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updatedSettings),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSettings(data.data);
+      }
+    } catch (err) {
+      console.error("Failed to auto-save slide reorder:", err);
+    }
+  };
+
+  const handleSlideImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingSlideImg(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("folder", "public/18web");
+
+      const res = await fetch("/api/cloudinary", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+
+      if (data.success && data.data?.secure_url) {
+        setSlideForm((prev) => ({ ...prev, url: data.data.secure_url }));
+        fetchCloudinaryAssets();
+      } else {
+        alert("Upload error: " + (data.error || "Unknown"));
+      }
+    } catch (err) {
+      alert("Upload failed: " + (err as Error).message);
+    } finally {
+      setUploadingSlideImg(false);
+    }
   };
 
   // Save Settings / Page content changes
@@ -595,6 +768,17 @@ export default function AdminDashboardPage() {
                 </button>
 
                 <button
+                  onClick={() => {
+                    setActiveTab("pages");
+                    setPageSubTab("home");
+                  }}
+                  className="w-full py-3 px-4 border border-forest/40 text-forest dark:text-forest-light dark:border-forest/50 text-xs uppercase tracking-[0.2em] font-medium hover:bg-forest/10 transition-colors flex items-center justify-center gap-2"
+                >
+                  <Sliders size={14} />
+                  <span>Customize Hero Slider ({settings?.heroSlides?.length || 0})</span>
+                </button>
+
+                <button
                   onClick={openCreateModal}
                   className="w-full py-3 px-4 bg-noir-900 text-offwhite dark:bg-offwhite dark:text-noir-900 text-xs uppercase tracking-[0.2em] font-medium hover:bg-forest hover:text-white transition-colors flex items-center justify-center gap-2"
                 >
@@ -624,7 +808,7 @@ export default function AdminDashboardPage() {
                   <span>Cloudinary Media Storage • Cloud: dn4bhcsuh</span>
                 </div>
                 <h1 className="font-serif text-3xl font-light text-noir-900 dark:text-offwhite">
-                  Folder: &ldquo;18web&rdquo; Assets ({cloudinaryAssets.length})
+                  Folder: &ldquo;public/18web&rdquo; Assets ({cloudinaryAssets.length})
                 </h1>
               </div>
 
@@ -641,7 +825,7 @@ export default function AdminDashboardPage() {
 
                 <label className="cursor-pointer inline-flex items-center gap-2 py-2.5 px-5 bg-forest text-white text-xs uppercase tracking-[0.2em] font-medium hover:bg-forest-light transition-colors">
                   <Upload size={14} />
-                  <span>{uploadingToCloudinary ? "Uploading to 18web..." : "Upload New Photo"}</span>
+                  <span>{uploadingToCloudinary ? "Uploading to public/18web..." : "Upload New Photo"}</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -655,14 +839,14 @@ export default function AdminDashboardPage() {
 
             {loadingCloudinary ? (
               <div className="p-12 text-center font-mono text-xs text-noir-400">
-                Syncing images from Cloudinary folder 18web...
+                Syncing images from Cloudinary folder public/18web...
               </div>
             ) : cloudinaryAssets.length === 0 ? (
               <div className="p-12 border border-black/10 text-center space-y-4 bg-white dark:bg-noir-900">
                 <Cloud size={32} className="mx-auto text-noir-400" />
-                <p className="font-serif text-lg">No assets found in folder 18web yet.</p>
+                <p className="font-serif text-lg">No assets found in folder public/18web yet.</p>
                 <p className="text-xs text-noir-500 font-sans max-w-md mx-auto">
-                  Click the &ldquo;Upload New Photo&rdquo; button above to upload directly to folder 18web in Cloudinary.
+                  Click the &ldquo;Upload New Photo&rdquo; button above to upload directly to folder public/18web in Cloudinary.
                 </p>
               </div>
             ) : (
@@ -775,70 +959,251 @@ export default function AdminDashboardPage() {
 
             {/* Page Editor: HOMEPAGE */}
             {pageSubTab === "home" && (
-              <form onSubmit={handleSaveSettings} className="space-y-6 bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 p-6 sm:p-8">
-                <h3 className="font-serif text-xl text-noir-900 dark:text-offwhite pb-3 border-b border-black/5 dark:border-white/5">
-                  Hero Section & Main Headline
-                </h3>
+              <div className="space-y-8">
+                {/* 1. HERO PHOTOGRAPHY SLIDER MANAGER */}
+                <div className="bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 p-6 sm:p-8 space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-black/10 dark:border-white/10">
+                    <div>
+                      <div className="flex items-center gap-2 text-forest mb-1 font-mono text-[10px] uppercase tracking-widest">
+                        <Sliders size={14} />
+                        <span>Homepage Fullscreen Visuals</span>
+                      </div>
+                      <h3 className="font-serif text-2xl text-noir-900 dark:text-offwhite">
+                        Hero Photography Slider ({settings.heroSlides?.length || 0} Slides)
+                      </h3>
+                      <p className="text-xs text-noir-500 font-sans mt-1">
+                        Customize the rotating fine-art photographs displayed on the homepage hero. Reorder slides, update titles & locations, or pick assets directly from Cloudinary public/18web.
+                      </p>
+                    </div>
 
-                <div>
-                  <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-2">
-                    Hero Main Headline (Displayed in large editorial serif)
-                  </label>
-                  <input
-                    type="text"
-                    value={settings.heroHeadline}
-                    onChange={(e) => setSettings({ ...settings, heroHeadline: e.target.value })}
-                    className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-4 py-2.5 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
-                  />
+                    <div className="flex flex-wrap items-center gap-3">
+                      {/* Autoplay interval setting */}
+                      <div className="flex items-center gap-2 bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-3 py-2 rounded">
+                        <span className="text-[10px] uppercase tracking-wider font-mono text-noir-400">Autoplay:</span>
+                        <select
+                          value={settings.heroAutoplayInterval || 6}
+                          onChange={(e) => {
+                            const val = Number(e.target.value);
+                            const updated = { ...settings, heroAutoplayInterval: val };
+                            setSettings(updated);
+                            fetch("/api/settings", {
+                              method: "PUT",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify(updated),
+                            });
+                          }}
+                          className="bg-transparent text-xs font-mono text-noir-900 dark:text-offwhite focus:outline-none cursor-pointer"
+                        >
+                          <option value={4}>4 Seconds</option>
+                          <option value={6}>6 Seconds</option>
+                          <option value={8}>8 Seconds</option>
+                          <option value={10}>10 Seconds</option>
+                          <option value={12}>12 Seconds</option>
+                        </select>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={openAddSlideModal}
+                        className="py-2.5 px-4 bg-forest text-white text-xs uppercase tracking-[0.2em] font-medium hover:bg-forest-light transition-colors flex items-center gap-2"
+                      >
+                        <Plus size={14} />
+                        <span>Add New Slide</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Slides List */}
+                  {(!settings.heroSlides || settings.heroSlides.length === 0) ? (
+                    <div className="p-10 border border-dashed border-black/15 dark:border-white/15 text-center space-y-3">
+                      <Images size={28} className="mx-auto text-noir-400" />
+                      <p className="font-serif text-lg">No hero slides added yet.</p>
+                      <p className="text-xs text-noir-500 font-sans max-w-md mx-auto">
+                        Add full-screen editorial photos to showcase your finest works in the homepage hero rotation.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={openAddSlideModal}
+                        className="py-2 px-5 bg-noir-900 text-offwhite dark:bg-offwhite dark:text-noir-900 text-xs uppercase tracking-[0.2em] font-medium hover:bg-forest hover:text-white transition-colors"
+                      >
+                        Add First Slide
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {settings.heroSlides.map((slide, sIdx) => {
+                        const isFirst = sIdx === 0;
+                        const isLast = sIdx === (settings.heroSlides?.length || 1) - 1;
+
+                        return (
+                          <div
+                            key={slide.id || sIdx}
+                            className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 border border-black/10 dark:border-white/10 bg-offwhite-alt dark:bg-noir-950/60 hover:border-black/25 dark:hover:border-white/25 transition-all"
+                          >
+                            <div className="flex items-center gap-4">
+                              {/* Order & Slide Index */}
+                              <div className="flex flex-col items-center justify-center w-8 text-center">
+                                <span className="font-mono text-xs font-semibold text-noir-400">
+                                  0{sIdx + 1}
+                                </span>
+                              </div>
+
+                              {/* Thumbnail preview */}
+                              <div className="relative w-24 h-16 sm:w-28 sm:h-20 flex-shrink-0 bg-neutral-900 overflow-hidden border border-black/10 dark:border-white/10">
+                                <Image
+                                  src={slide.url}
+                                  alt={slide.title || "Hero slide"}
+                                  fill
+                                  sizes="120px"
+                                  className="object-cover"
+                                />
+                              </div>
+
+                              {/* Slide Metadata */}
+                              <div className="space-y-1">
+                                <div className="flex items-center gap-2">
+                                  <span className="font-mono text-[9px] uppercase tracking-widest text-forest px-1.5 py-0.5 bg-forest/10 rounded">
+                                    {slide.category || "Editorial"}
+                                  </span>
+                                  {slide.location && (
+                                    <span className="font-mono text-[9px] text-noir-400">
+                                      • {slide.location}
+                                    </span>
+                                  )}
+                                </div>
+                                <h4 className="font-serif text-base text-noir-900 dark:text-offwhite font-normal">
+                                  {slide.title || "Untitled Photograph"}
+                                </h4>
+                                {slide.headline ? (
+                                  <p className="text-[11px] font-sans text-noir-500 italic truncate max-w-md">
+                                    Headline: &ldquo;{slide.headline}&rdquo;
+                                  </p>
+                                ) : (
+                                  <p className="text-[10px] font-mono text-noir-400">
+                                    Using default headline
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Actions */}
+                            <div className="flex items-center gap-2 self-end md:self-center">
+                              {/* Reorder Buttons */}
+                              <div className="flex items-center border border-black/10 dark:border-white/10 rounded overflow-hidden">
+                                <button
+                                  type="button"
+                                  disabled={isFirst}
+                                  onClick={() => handleMoveSlide(sIdx, "up")}
+                                  title="Move Up"
+                                  className="p-2 text-noir-500 hover:text-noir-900 dark:hover:text-white disabled:opacity-30 disabled:cursor-not-allowed hover:bg-black/5 dark:hover:bg-white/5"
+                                >
+                                  <ChevronUp size={14} />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isLast}
+                                  onClick={() => handleMoveSlide(sIdx, "down")}
+                                  title="Move Down"
+                                  className="p-2 text-noir-500 hover:text-noir-900 dark:hover:text-white disabled:opacity-30 disabled:cursor-not-allowed hover:bg-black/5 dark:hover:bg-white/5 border-l border-black/10 dark:border-white/10"
+                                >
+                                  <ChevronDown size={14} />
+                                </button>
+                              </div>
+
+                              {/* Edit Button */}
+                              <button
+                                type="button"
+                                onClick={() => openEditSlideModal(sIdx)}
+                                className="p-2 border border-black/10 dark:border-white/10 text-xs font-mono flex items-center gap-1.5 hover:bg-black/5 dark:hover:bg-white/5 rounded"
+                                title="Edit Slide Details"
+                              >
+                                <Edit size={13} />
+                                <span className="hidden sm:inline">Edit</span>
+                              </button>
+
+                              {/* Delete Button */}
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteSlide(sIdx)}
+                                className="p-2 border border-red-200 dark:border-red-900/40 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 text-xs font-mono flex items-center gap-1 rounded"
+                                title="Delete Slide"
+                              >
+                                <Trash2 size={13} />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
 
-                <div>
-                  <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-2">
-                    Hero Subtitle & Intro Description
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={settings.heroSubtitle}
-                    onChange={(e) => setSettings({ ...settings, heroSubtitle: e.target.value })}
-                    className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-4 py-2.5 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
-                  />
-                </div>
+                {/* 2. MAIN HEADLINE & DEFAULT TEXT */}
+                <form onSubmit={handleSaveSettings} className="space-y-6 bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 p-6 sm:p-8">
+                  <h3 className="font-serif text-xl text-noir-900 dark:text-offwhite pb-3 border-b border-black/5 dark:border-white/5">
+                    Main Headline & Default Hero Typography
+                  </h3>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                   <div>
                     <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-2">
-                      CTA Button Text
+                      Hero Main Headline (Displayed in large editorial serif)
                     </label>
                     <input
                       type="text"
-                      value={settings.heroCtaText}
-                      onChange={(e) => setSettings({ ...settings, heroCtaText: e.target.value })}
+                      value={settings.heroHeadline}
+                      onChange={(e) => setSettings({ ...settings, heroHeadline: e.target.value })}
                       className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-4 py-2.5 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
                     />
                   </div>
 
                   <div>
                     <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-2">
-                      Studio Location Badge Text
+                      Hero Subtitle & Intro Description
                     </label>
-                    <input
-                      type="text"
-                      value={settings.location}
-                      onChange={(e) => setSettings({ ...settings, location: e.target.value })}
+                    <textarea
+                      rows={3}
+                      value={settings.heroSubtitle}
+                      onChange={(e) => setSettings({ ...settings, heroSubtitle: e.target.value })}
                       className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-4 py-2.5 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
                     />
                   </div>
-                </div>
 
-                <div className="pt-4 flex justify-end">
-                  <button
-                    type="submit"
-                    className="py-3 px-8 bg-noir-900 text-offwhite dark:bg-offwhite dark:text-noir-900 text-xs uppercase tracking-[0.2em] font-medium hover:bg-forest hover:text-white transition-colors"
-                  >
-                    Save Homepage Settings
-                  </button>
-                </div>
-              </form>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <div>
+                      <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-2">
+                        CTA Button Text
+                      </label>
+                      <input
+                        type="text"
+                        value={settings.heroCtaText}
+                        onChange={(e) => setSettings({ ...settings, heroCtaText: e.target.value })}
+                        className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-4 py-2.5 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-2">
+                        Studio Location Badge Text
+                      </label>
+                      <input
+                        type="text"
+                        value={settings.location}
+                        onChange={(e) => setSettings({ ...settings, location: e.target.value })}
+                        className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-4 py-2.5 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="pt-4 flex justify-end">
+                    <button
+                      type="submit"
+                      className="py-3 px-8 bg-noir-900 text-offwhite dark:bg-offwhite dark:text-noir-900 text-xs uppercase tracking-[0.2em] font-medium hover:bg-forest hover:text-white transition-colors"
+                    >
+                      Save Homepage Settings
+                    </button>
+                  </div>
+                </form>
+              </div>
             )}
 
             {/* Page Editor: ABOUT PAGE */}
@@ -1798,7 +2163,7 @@ export default function AdminDashboardPage() {
             </div>
 
             <p className="text-xs text-noir-500 font-sans">
-              Click any photo from your Cloudinary folder <strong className="text-forest">18web</strong> to select it.
+              Click any photo from your Cloudinary folder <strong className="text-forest">public/18web</strong> to select it.
             </p>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
@@ -1826,6 +2191,201 @@ export default function AdminDashboardPage() {
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Hero Slide Add / Edit Modal */}
+      {slideModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+          <div className="bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 max-w-2xl w-full p-6 sm:p-8 space-y-6 max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div className="flex items-center justify-between pb-4 border-b border-black/10 dark:border-white/10">
+              <div className="flex items-center gap-2 text-forest">
+                <Sliders size={18} />
+                <h3 className="font-serif text-xl text-noir-900 dark:text-offwhite">
+                  {editingSlideIndex !== null ? `Edit Hero Slide #${editingSlideIndex + 1}` : "Add New Hero Slide"}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSlideModalOpen(false)}
+                className="text-noir-400 hover:text-noir-900 dark:hover:text-white text-xs font-mono uppercase"
+              >
+                Close (Esc)
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveSlideModal} className="space-y-5">
+              {/* Image Preview & Selection */}
+              <div>
+                <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-2">
+                  Slide Photography Image *
+                </label>
+
+                {slideForm.url && (
+                  <div className="relative aspect-[16/9] w-full mb-3 bg-neutral-900 border border-black/10 dark:border-white/10 overflow-hidden">
+                    <Image
+                      src={slideForm.url}
+                      alt="Slide preview"
+                      fill
+                      className="object-cover"
+                    />
+                  </div>
+                )}
+
+                <div className="flex flex-col sm:flex-row gap-2 mb-2">
+                  <input
+                    type="url"
+                    required
+                    placeholder="Image URL (https://res.cloudinary.com/...)"
+                    value={slideForm.url}
+                    onChange={(e) => setSlideForm({ ...slideForm, url: e.target.value })}
+                    className="flex-1 bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-4 py-2.5 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMediaPickerTarget("heroSlide");
+                      setIsMediaPickerOpen(true);
+                    }}
+                    className="py-2.5 px-4 bg-forest text-white text-xs font-mono uppercase tracking-wider hover:bg-forest-light flex items-center justify-center gap-1.5 whitespace-nowrap"
+                  >
+                    <Cloud size={13} />
+                    <span>Pick from 18web</span>
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <label className="cursor-pointer inline-flex items-center gap-1.5 text-[11px] font-mono text-noir-500 hover:text-forest">
+                    <Upload size={12} />
+                    <span>{uploadingSlideImg ? "Uploading photo..." : "Upload photo from computer to Cloudinary"}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleSlideImageUpload}
+                      className="hidden"
+                      disabled={uploadingSlideImg}
+                    />
+                  </label>
+                </div>
+              </div>
+
+              {/* Title, Category & Location */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-1">
+                    Slide Title *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Elena & Marcus"
+                    value={slideForm.title}
+                    onChange={(e) => setSlideForm({ ...slideForm, title: e.target.value })}
+                    className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-3 py-2 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-1">
+                    Category Tag
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Matrimonial Editorial"
+                    value={slideForm.category}
+                    onChange={(e) => setSlideForm({ ...slideForm, category: e.target.value })}
+                    className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-3 py-2 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-1">
+                    Location
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Uluwatu, Bali"
+                    value={slideForm.location}
+                    onChange={(e) => setSlideForm({ ...slideForm, location: e.target.value })}
+                    className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-3 py-2 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                  />
+                </div>
+              </div>
+
+              {/* Optional Custom Headline & Subtitle */}
+              <div>
+                <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-1">
+                  Custom Headline (Optional override for this slide)
+                </label>
+                <input
+                  type="text"
+                  placeholder="Leave empty to use main homepage headline"
+                  value={slideForm.headline || ""}
+                  onChange={(e) => setSlideForm({ ...slideForm, headline: e.target.value })}
+                  className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-3 py-2 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                />
+              </div>
+
+              <div>
+                <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-1">
+                  Custom Subtitle / Description (Optional override)
+                </label>
+                <textarea
+                  rows={2}
+                  placeholder="Leave empty to use main homepage description"
+                  value={slideForm.subtitle || ""}
+                  onChange={(e) => setSlideForm({ ...slideForm, subtitle: e.target.value })}
+                  className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-3 py-2 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                />
+              </div>
+
+              {/* CTA link & text */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-1">
+                    CTA Button Text
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Explore Portfolio"
+                    value={slideForm.ctaText || ""}
+                    onChange={(e) => setSlideForm({ ...slideForm, ctaText: e.target.value })}
+                    className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-3 py-2 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-1">
+                    CTA Link Destination
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. /portfolio or /contact"
+                    value={slideForm.ctaLink || ""}
+                    onChange={(e) => setSlideForm({ ...slideForm, ctaLink: e.target.value })}
+                    className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-3 py-2 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                  />
+                </div>
+              </div>
+
+              {/* Modal Footer */}
+              <div className="pt-4 flex items-center justify-end gap-3 border-t border-black/10 dark:border-white/10">
+                <button
+                  type="button"
+                  onClick={() => setSlideModalOpen(false)}
+                  className="px-4 py-2 border border-black/15 dark:border-white/15 text-xs uppercase tracking-widest font-mono"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-6 py-2 bg-forest text-white text-xs uppercase tracking-widest font-mono hover:bg-forest-light transition-colors"
+                >
+                  Save Slide
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

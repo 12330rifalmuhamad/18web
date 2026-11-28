@@ -4,7 +4,7 @@ import { getCloudinaryFolderAssets, uploadToCloudinary } from "@/lib/cloudinary"
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
-    const folder = searchParams.get("folder") || "18web";
+    const folder = searchParams.get("folder") || "public/18web";
     const assets = await getCloudinaryFolderAssets(folder);
     return NextResponse.json({
       success: true,
@@ -27,7 +27,7 @@ export async function POST(req: Request) {
     if (contentType.includes("multipart/form-data")) {
       const formData = await req.formData();
       const file = formData.get("file") as File | null;
-      const folder = (formData.get("folder") as string) || "18web";
+      const folder = (formData.get("folder") as string) || "public/18web";
 
       if (!file) {
         return NextResponse.json(
@@ -58,7 +58,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const folder = body.folder || "18web";
+    const folder = body.folder || "public/18web";
     const result = await uploadToCloudinary(body.file, folder);
 
     return NextResponse.json({
