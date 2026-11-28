@@ -44,7 +44,7 @@ export default async function AboutPage() {
         <div className="max-w-7xl mx-auto">
           {/* Header Tag */}
           <div className="max-w-2xl mb-16">
-            <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-noir-400 block mb-3">
+            <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-forest dark:text-emerald-400 block mb-3 font-medium">
               About The Studio & Founder
             </span>
             <h1 className="font-serif text-4xl sm:text-6xl md:text-7xl font-light text-noir-900 dark:text-offwhite leading-tight">

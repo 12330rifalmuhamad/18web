@@ -174,7 +174,7 @@ export default function EditorialHero({
           <div className="max-w-2xl">
             {/* Small uppercase category & metadata */}
             <div className="flex items-center gap-3 mb-4">
-              <span className="w-1.5 h-1.5 rounded-full bg-forest animate-pulse" />
+              <span className="w-2 h-2 rounded-full bg-forest-light dark:bg-emerald-400 animate-pulse shadow-[0_0_10px_rgba(13,112,92,0.8)]" />
               <span className="font-mono text-[10px] md:text-xs tracking-[0.3em] uppercase text-white/90">
                 {current.category || "Fine Art"} {current.location ? `— ${current.location}` : ""} {current.title ? `(${current.title})` : ""}
               </span>
@@ -202,7 +202,7 @@ export default function EditorialHero({
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
             <Link
               href={currentCtaLink}
-              className="group inline-flex items-center justify-center gap-3 px-8 py-4 bg-white text-noir-950 hover:bg-offwhite text-xs uppercase tracking-[0.25em] font-medium transition-all duration-300 shadow-xl shadow-black/30"
+              className="group inline-flex items-center justify-center gap-3 px-8 py-4 bg-white text-noir-950 hover:bg-forest hover:text-white text-xs uppercase tracking-[0.25em] font-medium transition-all duration-300 shadow-xl shadow-black/30"
             >
               <span>{currentCtaText}</span>
               <ArrowUpRight size={15} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
@@ -210,7 +210,7 @@ export default function EditorialHero({
 
             <Link
               href="/contact"
-              className="inline-flex items-center justify-center px-8 py-4 border border-white/40 hover:border-white text-white text-xs uppercase tracking-[0.25em] font-medium backdrop-blur-sm transition-all duration-300"
+              className="inline-flex items-center justify-center px-8 py-4 border border-white/40 hover:border-forest-light hover:bg-forest/20 text-white text-xs uppercase tracking-[0.25em] font-medium backdrop-blur-sm transition-all duration-300"
             >
               <span>Inquire Date</span>
             </Link>
@@ -220,12 +220,12 @@ export default function EditorialHero({
         {/* Slideshow index indicators & interactive controls */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between pt-8 border-t border-white/20 mt-8 gap-4 text-xs font-mono tracking-widest text-white/70">
           <div className="flex items-center gap-4">
-            {/* Slide Index & Progress Bar */}
+            {/* Slide Index & Progress Bar with Dark Green accent */}
             <div className="flex items-center gap-3">
-              <span>0{currentIndex + 1}</span>
-              <div className="w-20 md:w-28 h-[1px] bg-white/30 relative overflow-hidden">
+              <span className="text-forest-light dark:text-emerald-400 font-semibold">0{currentIndex + 1}</span>
+              <div className="w-20 md:w-28 h-[2px] bg-white/30 relative overflow-hidden rounded-full">
                 <div
-                  className="absolute top-0 left-0 bottom-0 bg-white transition-all duration-500"
+                  className="absolute top-0 left-0 bottom-0 bg-gradient-to-r from-forest to-emerald-400 transition-all duration-500 rounded-full shadow-[0_0_8px_rgba(0,83,67,0.7)]"
                   style={{ width: `${((currentIndex + 1) / total) * 100}%` }}
                 />
               </div>
@@ -241,7 +241,7 @@ export default function EditorialHero({
                     onClick={() => goToSlide(sIdx)}
                     title={`Slide ${sIdx + 1}`}
                     className={`h-1.5 rounded-full transition-all ${
-                      sIdx === currentIndex ? "w-6 bg-white" : "w-1.5 bg-white/40 hover:bg-white/70"
+                      sIdx === currentIndex ? "w-6 bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]" : "w-1.5 bg-white/40 hover:bg-white/70"
                     }`}
                   />
                 ))}

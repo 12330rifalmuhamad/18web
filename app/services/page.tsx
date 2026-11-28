@@ -21,7 +21,7 @@ export default async function ServicesPage() {
         <div className="max-w-7xl mx-auto">
           {/* Header */}
           <div className="max-w-3xl mb-16">
-            <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-noir-400 block mb-3">
+            <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-forest dark:text-emerald-400 block mb-3 font-medium">
               Offerings & Commissions
             </span>
             <h1 className="font-serif text-4xl sm:text-6xl md:text-7xl font-light text-noir-900 dark:text-offwhite leading-tight mb-4">
@@ -38,7 +38,7 @@ export default async function ServicesPage() {
             {services.map((service, idx) => (
               <div
                 key={service.id}
-                className="group flex flex-col border border-black/10 dark:border-white/10 bg-white/60 dark:bg-noir-900/60 backdrop-blur-sm overflow-hidden hover:border-black/30 dark:hover:border-white/30 transition-all duration-300"
+                className="group flex flex-col border border-black/10 dark:border-white/10 hover:border-forest/40 dark:hover:border-forest/60 bg-white/60 dark:bg-noir-900/60 backdrop-blur-sm overflow-hidden transition-all duration-300"
               >
                 {/* Representative Image */}
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-neutral-900">
@@ -49,7 +49,7 @@ export default async function ServicesPage() {
                     sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                     className="object-cover transition-transform duration-700 group-hover:scale-105"
                   />
-                  <div className="absolute top-3 left-3 px-3 py-1 bg-black/60 backdrop-blur-sm text-white text-[9px] font-mono uppercase tracking-widest">
+                  <div className="absolute top-3 left-3 px-3 py-1 bg-forest-dark/90 text-emerald-200 border border-forest/30 backdrop-blur-sm text-[9px] font-mono uppercase tracking-widest">
                     0{idx + 1} / {service.categoryRef}
                   </div>
                 </div>
@@ -58,10 +58,10 @@ export default async function ServicesPage() {
                 <div className="p-8 flex-1 flex flex-col justify-between">
                   <div>
                     <div className="flex items-baseline justify-between gap-4 mb-2">
-                      <h3 className="font-serif text-2xl text-noir-900 dark:text-offwhite font-normal group-hover:text-forest transition-colors">
+                      <h3 className="font-serif text-2xl text-noir-900 dark:text-offwhite font-normal group-hover:text-forest dark:group-hover:text-emerald-400 transition-colors">
                         {service.name}
                       </h3>
-                      <span className="font-mono text-xs text-forest font-semibold">
+                      <span className="font-mono text-xs text-forest dark:text-emerald-400 font-semibold">
                         {service.price}
                       </span>
                     </div>
@@ -81,7 +81,7 @@ export default async function ServicesPage() {
                       </span>
                       {service.deliverables.map((item, i) => (
                         <div key={i} className="flex items-start gap-2 text-xs text-noir-600 dark:text-noir-300 font-light">
-                          <Check size={13} className="text-forest mt-0.5 flex-shrink-0" />
+                          <Check size={13} className="text-forest dark:text-emerald-400 mt-0.5 flex-shrink-0" />
                           <span>{item}</span>
                         </div>
                       ))}
@@ -91,10 +91,10 @@ export default async function ServicesPage() {
                   {/* Inquiry Button */}
                   <Link
                     href={`/contact?service=${encodeURIComponent(service.name)}`}
-                    className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 border border-noir-900/20 dark:border-white/20 text-noir-900 dark:text-offwhite text-xs uppercase tracking-[0.2em] font-medium hover:bg-noir-900 hover:text-white dark:hover:bg-white dark:hover:text-noir-900 transition-all duration-300"
+                    className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 border border-forest/30 dark:border-forest/40 text-noir-900 dark:text-offwhite text-xs uppercase tracking-[0.2em] font-medium hover:bg-forest hover:text-white hover:border-forest dark:hover:bg-forest dark:hover:text-white transition-all duration-300"
                   >
                     <span>Inquire Package</span>
-                    <ArrowUpRight size={13} />
+                    <ArrowUpRight size={13} className="text-forest dark:text-emerald-400" />
                   </Link>
                 </div>
               </div>
@@ -102,8 +102,8 @@ export default async function ServicesPage() {
           </div>
 
           {/* Custom Commission Banner */}
-          <div className="p-10 md:p-16 border border-black/10 dark:border-white/10 bg-offwhite-alt dark:bg-noir-900 text-center max-w-4xl mx-auto">
-            <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-noir-400 block mb-3">
+          <div className="p-10 md:p-16 border border-forest/20 dark:border-forest/30 bg-gradient-to-b from-forest/[0.04] to-offwhite-alt dark:from-forest-surface/40 dark:to-noir-900 text-center max-w-4xl mx-auto shadow-sm">
+            <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-forest dark:text-emerald-400 block mb-3 font-medium">
               Bespoke Inquiries
             </span>
             <h2 className="font-serif text-3xl md:text-4xl font-light text-noir-900 dark:text-offwhite mb-4">
@@ -114,7 +114,7 @@ export default async function ServicesPage() {
             </p>
             <Link
               href="/contact?service=Custom%20Commission"
-              className="inline-flex items-center gap-2 px-8 py-3.5 bg-noir-900 text-offwhite dark:bg-offwhite dark:text-noir-900 text-xs uppercase tracking-[0.25em] font-medium hover:bg-forest hover:text-white transition-colors"
+              className="inline-flex items-center gap-2 px-8 py-3.5 bg-forest text-white text-xs uppercase tracking-[0.25em] font-medium hover:bg-forest-light transition-colors shadow-md shadow-forest/20"
             >
               <span>Consult Concierge</span>
               <ArrowUpRight size={14} />

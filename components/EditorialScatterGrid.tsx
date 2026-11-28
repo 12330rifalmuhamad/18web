@@ -132,7 +132,7 @@ export default function EditorialScatterGrid() {
       <div className="max-w-7xl mx-auto px-6 md:px-12 mb-12">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-black/10 dark:border-white/10 pb-8">
           <div>
-            <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-noir-400 block mb-3">
+            <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-forest dark:text-emerald-400 block mb-3 font-medium">
               Editorial Showcase
             </span>
             <h2 className="font-serif text-3xl md:text-5xl font-light text-noir-900 dark:text-offwhite">
@@ -153,7 +153,7 @@ export default function EditorialScatterGrid() {
             onClick={() => openPhoto(idx)}
             className={`absolute ${photo.posClass} ${photo.widthClass} ${photo.heightClass} cursor-pointer group transition-all duration-700 ease-out hover:z-30 hover:scale-105`}
           >
-            <div className="relative w-full h-full shadow-[0_15px_35px_rgba(0,0,0,0.08)] dark:shadow-[0_15px_35px_rgba(0,0,0,0.4)] overflow-hidden bg-neutral-200 dark:bg-neutral-800">
+            <div className="relative w-full h-full shadow-[0_15px_35px_rgba(0,0,0,0.08)] dark:shadow-[0_15px_35px_rgba(0,0,0,0.4)] overflow-hidden bg-neutral-200 dark:bg-neutral-800 border border-transparent group-hover:border-forest/40 transition-colors duration-500">
               <Image
                 src={photo.url}
                 alt={photo.title}
@@ -161,15 +161,15 @@ export default function EditorialScatterGrid() {
                 sizes="(max-width: 1200px) 30vw, 25vw"
                 className="object-cover transition-transform duration-700 group-hover:scale-110"
               />
-              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-3 text-white">
-                <span className="text-[8px] uppercase tracking-[0.2em] font-mono text-white/70">
+              <div className="absolute inset-0 bg-gradient-to-t from-forest-dark/95 via-forest-surface/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-3.5 text-white">
+                <span className="text-[8px] uppercase tracking-[0.2em] font-mono text-emerald-300">
                   {photo.category}
                 </span>
-                <span className="font-serif text-xs italic tracking-wide">
+                <span className="font-serif text-xs italic tracking-wide text-white">
                   {photo.title}
                 </span>
-                <span className="mt-1 flex items-center gap-1 text-[9px] uppercase tracking-widest text-white/80">
-                  <Eye size={10} /> View Full
+                <span className="mt-1 flex items-center gap-1 text-[9px] uppercase tracking-widest text-emerald-200">
+                  <Eye size={10} className="text-emerald-400" /> View Full
                 </span>
               </div>
             </div>

@@ -57,19 +57,19 @@ export default function CustomCursor() {
 
   return (
     <>
-      {/* Inner Dot */}
+      {/* Inner Dot with Dark Green Accent */}
       <div
-        className="custom-cursor w-2 h-2 bg-neutral-900 dark:bg-white rounded-full transition-transform duration-75 pointer-events-none"
+        className="custom-cursor w-2 h-2 bg-forest dark:bg-emerald-400 rounded-full transition-transform duration-75 pointer-events-none shadow-[0_0_8px_rgba(0,83,67,0.4)]"
         style={{
           transform: `translate3d(${position.x}px, ${position.y}px, 0) translate(-50%, -50%) scale(${isHovered ? 0 : 1})`,
         }}
       />
-      {/* Outer Magnetic Ring */}
+      {/* Outer Magnetic Ring with Forest Green Interactive Accent */}
       <div
-        className={`custom-cursor border border-neutral-900/40 dark:border-white/40 pointer-events-none transition-all duration-300 ease-out ${
+        className={`custom-cursor pointer-events-none transition-all duration-300 ease-out rounded-full ${
           isHovered
-            ? "w-12 h-12 bg-neutral-900/10 dark:bg-white/10 border-neutral-900 dark:border-white scale-110"
-            : "w-8 h-8 scale-100"
+            ? "w-12 h-12 bg-forest/15 dark:bg-forest/25 border border-forest dark:border-emerald-400 scale-110 shadow-[0_0_20px_rgba(0,83,67,0.25)]"
+            : "w-8 h-8 border border-neutral-900/40 dark:border-white/40 scale-100"
         }`}
         style={{
           transform: `translate3d(${trailing.x}px, ${trailing.y}px, 0) translate(-50%, -50%)`,

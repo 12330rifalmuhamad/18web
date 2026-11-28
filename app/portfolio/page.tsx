@@ -81,7 +81,7 @@ export default function PortfolioPage() {
         <div className="max-w-7xl mx-auto">
           {/* Header Title & Description */}
           <div className="max-w-3xl mb-12">
-            <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-noir-400 block mb-3">
+            <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-forest dark:text-emerald-400 block mb-3 font-medium">
               Archive & Catalog
             </span>
             <h1 className="font-serif text-4xl sm:text-6xl md:text-7xl font-light text-noir-900 dark:text-offwhite tracking-tight leading-tight mb-4">
@@ -94,7 +94,7 @@ export default function PortfolioPage() {
 
           {/* Filtering & Controls Bar */}
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-8 border-b border-black/10 dark:border-white/10 mb-12">
-            {/* Category Pills */}
+            {/* Category Pills with Forest Green Accent for Active */}
             <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
               {categories.map((cat) => (
                 <button
@@ -102,8 +102,8 @@ export default function PortfolioPage() {
                   onClick={() => setActiveCategory(cat)}
                   className={`px-4 py-1.5 rounded-full text-[11px] uppercase tracking-[0.2em] whitespace-nowrap transition-all duration-300 ${
                     activeCategory === cat
-                      ? "bg-noir-900 text-offwhite dark:bg-offwhite dark:text-noir-900 font-semibold shadow-md"
-                      : "bg-black/5 dark:bg-white/5 text-noir-500 dark:text-noir-400 hover:text-noir-900 dark:hover:text-white"
+                      ? "bg-forest text-white font-semibold shadow-md shadow-forest/25 ring-1 ring-forest-light"
+                      : "bg-black/5 dark:bg-white/5 text-noir-500 dark:text-noir-400 hover:text-forest dark:hover:text-emerald-400"
                   }`}
                 >
                   {cat}
@@ -132,8 +132,8 @@ export default function PortfolioPage() {
                   onClick={() => setViewMode("editorial")}
                   className={`p-1.5 rounded-full transition-colors ${
                     viewMode === "editorial"
-                      ? "bg-noir-900 text-white dark:bg-white dark:text-noir-900"
-                      : "text-noir-400 hover:text-noir-900 dark:hover:text-white"
+                      ? "bg-forest text-white shadow-sm"
+                      : "text-noir-400 hover:text-forest dark:hover:text-emerald-400"
                   }`}
                   title="Editorial Grid"
                 >
@@ -143,8 +143,8 @@ export default function PortfolioPage() {
                   onClick={() => setViewMode("masonry")}
                   className={`p-1.5 rounded-full transition-colors ${
                     viewMode === "masonry"
-                      ? "bg-noir-900 text-white dark:bg-white dark:text-noir-900"
-                      : "text-noir-400 hover:text-noir-900 dark:hover:text-white"
+                      ? "bg-forest text-white shadow-sm"
+                      : "text-noir-400 hover:text-forest dark:hover:text-emerald-400"
                   }`}
                   title="Masonry Gallery"
                 >
@@ -223,12 +223,12 @@ export default function PortfolioPage() {
                     {/* Metadata */}
                     <div className="pt-4 flex items-start justify-between gap-4">
                       <div>
-                        <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.25em] font-mono text-noir-400 mb-1">
-                          <span>{project.category}</span>
-                          <span>•</span>
-                          <span>{project.location}</span>
+                        <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.25em] font-mono mb-1">
+                          <span className="text-forest dark:text-emerald-400 font-medium">{project.category}</span>
+                          <span className="text-noir-300">•</span>
+                          <span className="text-noir-400">{project.location}</span>
                         </div>
-                        <h3 className="font-serif text-lg md:text-xl text-noir-900 dark:text-offwhite font-normal group-hover:text-forest transition-colors">
+                        <h3 className="font-serif text-lg md:text-xl text-noir-900 dark:text-offwhite font-normal group-hover:text-forest dark:group-hover:text-emerald-400 transition-colors">
                           <Link href={`/portfolio/${project.slug}`}>
                             {project.title}
                           </Link>

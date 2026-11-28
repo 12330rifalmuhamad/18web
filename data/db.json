@@ -439,7 +439,9 @@
         "location": "Uluwatu, Bali",
         "category": "Matrimonial Editorial",
         "headline": "Capturing Moments, Creating Stories.",
-        "subtitle": "Delapan Belas — An independent fine-art photography studio & creative agency dedicated to cinematic observation, generous composition, and intimate storytelling."
+        "subtitle": "Delapan Belas — An independent fine-art photography studio & creative agency dedicated to cinematic observation, generous composition, and intimate storytelling.",
+        "ctaText": "Explore Portfolio",
+        "ctaLink": "/portfolio"
       },
       {
         "id": "slide-2",
@@ -448,7 +450,9 @@
         "location": "Karawang, Indonesia",
         "category": "Graduation Honor",
         "headline": "Aura of Youth, Eternal Triumph.",
-        "subtitle": "Reimagining graduation documentation as fine art. Moving beyond standard studio setups into natural light architectural portraits celebrating intellect and individuality."
+        "subtitle": "Reimagining graduation documentation as fine art. Moving beyond standard studio setups into natural light architectural portraits celebrating intellect and individuality.",
+        "ctaText": "Explore Portfolio",
+        "ctaLink": "/portfolio"
       },
       {
         "id": "slide-3",
@@ -457,7 +461,9 @@
         "location": "Karawang, West Java",
         "category": "Cinematic Prewedding",
         "headline": "Golden Hour, Quiet Devotion.",
-        "subtitle": "Intimate destination and studio love sessions designed around authentic tenderness and quiet cinematic frames."
+        "subtitle": "Intimate destination and studio love sessions designed around authentic tenderness and quiet cinematic frames.",
+        "ctaText": "Explore Portfolio",
+        "ctaLink": "/portfolio"
       },
       {
         "id": "slide-4",
@@ -466,7 +472,9 @@
         "location": "Studio Delapan Belas",
         "category": "High Fashion & Editorial",
         "headline": "Sculpted Shadow, Pure Texture.",
-        "subtitle": "Contemporary luxury, lookbooks and haute couture narratives engineered for maximum visual resonance."
+        "subtitle": "Contemporary luxury, lookbooks and haute couture narratives engineered for maximum visual resonance.",
+        "ctaText": "Explore Portfolio",
+        "ctaLink": "/portfolio"
       }
     ],
     "heroAutoplayInterval": 6,

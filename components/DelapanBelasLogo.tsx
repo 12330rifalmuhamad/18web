@@ -7,12 +7,14 @@ interface Props {
   className?: string;
   showText?: boolean;
   size?: "sm" | "md" | "lg";
+  forceLight?: boolean;
 }
 
 export default function DelapanBelasLogo({
   className = "",
   showText = true,
   size = "md",
+  forceLight = false,
 }: Props) {
   const dimensions = {
     sm: { width: 36, height: 24, text: "text-base", sub: "text-[8px]" },
@@ -33,19 +35,29 @@ export default function DelapanBelasLogo({
           fill
           priority
           sizes="80px"
-          className="object-contain dark:filter-none filter invert"
+          className={`object-contain transition-all duration-300 ${
+            forceLight
+              ? "filter-none"
+              : "filter invert dark:filter-none"
+          }`}
         />
       </div>
 
       {showText && (
         <div className="flex flex-col">
           <span
-            className={`font-serif font-bold tracking-wider leading-none text-noir-900 dark:text-offwhite ${dimensions.text}`}
+            className={`font-serif font-bold tracking-wider leading-none transition-colors duration-300 ${
+              forceLight
+                ? "text-white"
+                : "text-noir-900 dark:text-offwhite"
+            } ${dimensions.text}`}
           >
             DELAPAN BELAS.
           </span>
           <span
-            className={`uppercase tracking-[0.25em] text-forest font-mono ${dimensions.sub} mt-0.5`}
+            className={`uppercase tracking-[0.25em] font-mono transition-colors duration-300 ${dimensions.sub} mt-0.5 ${
+              forceLight ? "text-white/80" : "text-forest dark:text-emerald-400 font-semibold"
+            }`}
           >
             delapanbelas.pro
           </span>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { getSettings } from "@/lib/store";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://delapanbelas.pro"),
@@ -30,14 +31,50 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  let defaultTheme = "light";
+  try {
+    const settings = await getSettings();
+    if (settings && settings.defaultTheme) {
+      defaultTheme = settings.defaultTheme;
+    }
+  } catch {}
+
+  const isServerDark = defaultTheme === "dark";
+
   return (
-    <html lang="id" className="h-full antialiased scroll-smooth">
-      <body className="min-h-full flex flex-col bg-offwhite text-noir-900 dark:bg-noir-950 dark:text-offwhite font-sans selection:bg-forest selection:text-white">
+    <html
+      lang="id"
+      className={`h-full antialiased scroll-smooth ${isServerDark ? "dark" : ""}`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function() {
+                try {
+                  var serverDefault = '${defaultTheme}';
+                  var stored = localStorage.getItem('delapanbelas-theme');
+                  // Abaikan preferensi OS/device (prefers-color-scheme).
+                  // Prioritaskan settingan website Delapan Belas:
+                  var theme = stored ? stored : serverDefault;
+                  if (theme === 'dark') {
+                    document.documentElement.classList.add('dark');
+                  } else {
+                    document.documentElement.classList.remove('dark');
+                  }
+                } catch (e) {}
+              })();
+            `,
+          }}
+        />
+      </head>
+      <body className="min-h-full flex flex-col bg-offwhite text-noir-900 dark:bg-noir-950 dark:text-offwhite font-sans selection:bg-forest selection:text-white transition-colors duration-300">
         {children}
       </body>
     </html>

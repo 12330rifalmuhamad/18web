@@ -41,7 +41,9 @@ import {
   ChevronUp,
   ChevronDown,
   Play,
-  Pause
+  Pause,
+  Sun,
+  Moon
 } from "lucide-react";
 import DelapanBelasLogo from "@/components/DelapanBelasLogo";
 import { Project, Service, Category, Inquiry, WebsiteSettings, GalleryImage, HeroSlide } from "@/lib/types";
@@ -407,6 +409,16 @@ export default function AdminDashboardPage() {
       if (data.success) {
         alert("Page contents & settings saved successfully!");
         setSettings(data.data);
+        if (data.data.defaultTheme) {
+          if (data.data.defaultTheme === "dark") {
+            document.documentElement.classList.add("dark");
+          } else {
+            document.documentElement.classList.remove("dark");
+          }
+          try {
+            localStorage.setItem("delapanbelas-theme", data.data.defaultTheme);
+          } catch {}
+        }
       }
     } catch (err) {
       alert("Error saving: " + (err as Error).message);
@@ -603,14 +615,31 @@ export default function AdminDashboardPage() {
           <div className="pb-6 mb-6 border-b border-black/10 dark:border-white/10">
             <div className="flex items-center justify-between mb-2">
               <DelapanBelasLogo size="sm" />
-              <Link
-                href="/"
-                target="_blank"
-                className="p-1.5 rounded text-noir-400 hover:text-noir-900 dark:hover:text-white"
-                title="View Live delapanbelas.pro"
-              >
-                <ExternalLink size={15} />
-              </Link>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const isCurrentlyDark = document.documentElement.classList.contains("dark");
+                    const next = isCurrentlyDark ? "light" : "dark";
+                    if (next === "dark") document.documentElement.classList.add("dark");
+                    else document.documentElement.classList.remove("dark");
+                    try { localStorage.setItem("delapanbelas-theme", next); } catch {}
+                  }}
+                  className="p-1.5 rounded text-noir-400 hover:text-noir-900 dark:hover:text-white transition-colors"
+                  title="Toggle Admin Theme (Light / Dark)"
+                >
+                  <Sun size={15} className="hidden dark:block text-amber-400" />
+                  <Moon size={15} className="block dark:hidden" />
+                </button>
+                <Link
+                  href="/"
+                  target="_blank"
+                  className="p-1.5 rounded text-noir-400 hover:text-noir-900 dark:hover:text-white"
+                  title="View Live delapanbelas.pro"
+                >
+                  <ExternalLink size={15} />
+                </Link>
+              </div>
             </div>
             <span className="text-[9px] uppercase tracking-[0.25em] font-mono text-forest">
               Studio Content Manager
@@ -1959,6 +1988,77 @@ export default function AdminDashboardPage() {
                     </span>
                   </div>
                 </label>
+              </div>
+
+              {/* Default Theme Selector (Ignore OS device preference) */}
+              <div className="pt-6 border-t border-black/5 dark:border-white/5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block">
+                    Default Website Theme (Mode Default Web 18)
+                  </label>
+                  <span className="text-[10px] font-mono text-forest bg-forest/10 px-2 py-0.5 rounded">
+                    Device OS Setting Ignored
+                  </span>
+                </div>
+                <p className="text-[11px] text-noir-500 dark:text-noir-400">
+                  Pengaturan tema bawaan untuk seluruh pengunjung web 18. Pengaturan dark/light mode pada OS/device pengunjung akan diabaikan, memprioritaskan tema yang Anda pilih di bawah ini:
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSettings({ ...settings, defaultTheme: "light" });
+                      document.documentElement.classList.remove("dark");
+                      try { localStorage.setItem("delapanbelas-theme", "light"); } catch {}
+                    }}
+                    className={`p-4 border text-left transition-all flex items-start gap-3 rounded ${
+                      settings.defaultTheme === "light"
+                        ? "border-forest bg-forest/5 dark:bg-forest/10 ring-1 ring-forest"
+                        : "border-black/10 dark:border-white/10 hover:border-black/30 dark:hover:border-white/30 bg-offwhite-alt dark:bg-noir-950"
+                    }`}
+                  >
+                    <Sun className={`w-5 h-5 mt-0.5 shrink-0 ${settings.defaultTheme === "light" ? "text-amber-500" : "text-noir-400"}`} />
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-medium text-noir-900 dark:text-offwhite">Editorial Light</span>
+                        {settings.defaultTheme === "light" && (
+                          <span className="text-[9px] uppercase tracking-wider font-mono bg-forest text-white px-1.5 py-0.5 rounded">Aktif</span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-noir-500 dark:text-noir-400 mt-1 leading-relaxed">
+                        Off-white minimal gallery aesthetic. Cerah, editorial, dan clean sebagai tampilan default.
+                      </p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSettings({ ...settings, defaultTheme: "dark" });
+                      document.documentElement.classList.add("dark");
+                      try { localStorage.setItem("delapanbelas-theme", "dark"); } catch {}
+                    }}
+                    className={`p-4 border text-left transition-all flex items-start gap-3 rounded ${
+                      settings.defaultTheme === "dark"
+                        ? "border-forest bg-forest/5 dark:bg-forest/10 ring-1 ring-forest"
+                        : "border-black/10 dark:border-white/10 hover:border-black/30 dark:hover:border-white/30 bg-offwhite-alt dark:bg-noir-950"
+                    }`}
+                  >
+                    <Moon className={`w-5 h-5 mt-0.5 shrink-0 ${settings.defaultTheme === "dark" ? "text-forest" : "text-noir-400"}`} />
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-medium text-noir-900 dark:text-offwhite">Cinematic Noir</span>
+                        {settings.defaultTheme === "dark" && (
+                          <span className="text-[9px] uppercase tracking-wider font-mono bg-forest text-white px-1.5 py-0.5 rounded">Aktif</span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-noir-500 dark:text-noir-400 mt-1 leading-relaxed">
+                        Deep obsidian & charcoal darkroom mood. Sangat dramatis dan sinematik untuk galeri fotografi.
+                      </p>
+                    </div>
+                  </button>
+                </div>
               </div>
 
               <button

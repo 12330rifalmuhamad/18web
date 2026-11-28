@@ -38,7 +38,7 @@ export default async function ProjectDetailPage({
         <div className="max-w-7xl mx-auto px-6 md:px-12 mb-8">
           <Link
             href="/portfolio"
-            className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.25em] text-noir-500 hover:text-noir-900 dark:hover:text-white transition-colors"
+            className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.25em] text-noir-500 hover:text-forest dark:hover:text-emerald-400 transition-colors"
           >
             <ArrowLeft size={14} />
             <span>Back to Portfolio</span>
@@ -75,7 +75,7 @@ export default async function ProjectDetailPage({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 border-b border-black/10 dark:border-white/10 pb-16">
             {/* Story & Description (Minimal text, lets photos speak) */}
             <div className="lg:col-span-8">
-              <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-noir-400 block mb-3">
+              <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-forest dark:text-emerald-400 block mb-3 font-medium">
                 Project Narrative
               </span>
               <h2 className="font-serif text-2xl md:text-3xl text-noir-900 dark:text-offwhite font-light italic mb-6">
@@ -97,7 +97,7 @@ export default async function ProjectDetailPage({
                 <span className="text-[9px] uppercase tracking-[0.25em] font-mono text-noir-400 block mb-1">
                   Category
                 </span>
-                <span className="text-sm font-sans text-noir-900 dark:text-offwhite font-medium">
+                <span className="text-sm font-sans text-forest dark:text-emerald-400 font-medium">
                   {project.category}
                 </span>
               </div>

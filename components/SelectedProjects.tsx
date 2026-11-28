@@ -17,7 +17,7 @@ export default function SelectedProjects({ projects }: { projects: Project[] }) 
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-16 md:mb-24">
           <div>
-            <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-noir-400 block mb-3">
+            <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-forest dark:text-emerald-400 block mb-3 font-medium">
               Curated Selection
             </span>
             <h2 className="font-serif text-3xl md:text-5xl lg:text-6xl font-light text-noir-900 dark:text-offwhite">
@@ -27,10 +27,10 @@ export default function SelectedProjects({ projects }: { projects: Project[] }) 
 
           <Link
             href="/portfolio"
-            className="group inline-flex items-center gap-2 text-xs uppercase tracking-[0.25em] text-noir-900 dark:text-offwhite font-medium hover:text-forest transition-colors"
+            className="group inline-flex items-center gap-2 text-xs uppercase tracking-[0.25em] text-noir-900 dark:text-offwhite font-medium hover:text-forest dark:hover:text-emerald-400 transition-colors"
           >
             <span>View All Works ({projects.length})</span>
-            <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
+            <ArrowRight size={14} className="group-hover:translate-x-1 group-hover:text-forest dark:group-hover:text-emerald-400 transition-all" />
           </Link>
         </div>
 
@@ -65,10 +65,10 @@ export default function SelectedProjects({ projects }: { projects: Project[] }) 
                       />
                       <div className="absolute inset-0 bg-black/10 group-hover:bg-black/0 transition-colors duration-500" />
                       
-                      {/* Floating Case Study Pill on Hover */}
-                      <div className="absolute bottom-6 right-6 px-4 py-2 bg-white/90 dark:bg-black/90 backdrop-blur-md rounded-full text-[10px] uppercase tracking-widest text-noir-900 dark:text-white flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                      {/* Floating Case Study Pill on Hover with Dark Green accent */}
+                      <div className="absolute bottom-6 right-6 px-4 py-2 bg-forest-dark/95 text-offwhite border border-forest/40 backdrop-blur-md rounded-full text-[10px] uppercase tracking-widest flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-all duration-300 shadow-xl shadow-forest-dark/40">
                         <span>Read Case Study</span>
-                        <ArrowUpRight size={12} />
+                        <ArrowUpRight size={12} className="text-emerald-300" />
                       </div>
                     </div>
                   </Link>
@@ -81,16 +81,16 @@ export default function SelectedProjects({ projects }: { projects: Project[] }) 
                   }`}
                 >
                   <div className="max-w-md">
-                    <div className="flex items-center gap-3 text-[10px] uppercase tracking-[0.25em] font-mono text-noir-400 mb-3">
-                      <span>{project.category}</span>
-                      <span>•</span>
-                      <span>{project.location}</span>
+                    <div className="flex items-center gap-3 text-[10px] uppercase tracking-[0.25em] font-mono mb-3">
+                      <span className="text-forest dark:text-emerald-400 font-medium">{project.category}</span>
+                      <span className="text-noir-300">•</span>
+                      <span className="text-noir-400">{project.location}</span>
                     </div>
 
                     <h3 className="font-serif text-2xl md:text-4xl text-noir-900 dark:text-offwhite font-normal leading-tight mb-4">
                       <Link
                         href={`/portfolio/${project.slug}`}
-                        className="hover:text-forest transition-colors"
+                        className="hover:text-forest dark:hover:text-emerald-400 transition-colors"
                       >
                         {project.title}
                       </Link>
@@ -108,10 +108,10 @@ export default function SelectedProjects({ projects }: { projects: Project[] }) 
                     <div className="mt-6">
                       <Link
                         href={`/portfolio/${project.slug}`}
-                        className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.2em] font-medium text-noir-900 dark:text-offwhite border-b border-noir-900 dark:border-offwhite pb-1 hover:text-forest hover:border-forest transition-colors"
+                        className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.2em] font-medium text-noir-900 dark:text-offwhite border-b border-noir-900 dark:border-offwhite pb-1 hover:text-forest hover:border-forest dark:hover:text-emerald-400 dark:hover:border-emerald-400 transition-colors"
                       >
                         <span>Explore Story</span>
-                        <ArrowUpRight size={13} />
+                        <ArrowUpRight size={13} className="text-forest dark:text-emerald-400" />
                       </Link>
                     </div>
                   </div>
