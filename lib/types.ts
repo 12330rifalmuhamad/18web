@@ -18,6 +18,15 @@ export interface HeroSlide {
   ctaLink?: string;
 }
 
+export interface ScatterItem {
+  id: string;
+  url: string;
+  title: string;
+  caption?: string;
+  category: string;
+  order?: number;
+}
+
 export interface Project {
   id: string;
   slug: string;
@@ -80,6 +89,9 @@ export interface WebsiteSettings {
   heroCtaText: string;
   heroSlides?: HeroSlide[];
   heroAutoplayInterval?: number;
+  scatterHeadline?: string;
+  scatterSubtitle?: string;
+  scatterItems?: ScatterItem[];
   bioShort: string;
   bioLong: string;
   philosophy: string;

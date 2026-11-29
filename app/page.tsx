@@ -34,7 +34,11 @@ export default async function HomePage() {
         />
 
         {/* The Signature Scattered Fine-Art Editorial Grid (Reference Design) */}
-        <EditorialScatterGrid />
+        <EditorialScatterGrid
+          items={settings.scatterItems}
+          headline={settings.scatterHeadline}
+          subtitle={settings.scatterSubtitle}
+        />
 
         {/* Selected Projects / Case Studies */}
         <SelectedProjects projects={projects} />

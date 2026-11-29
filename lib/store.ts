@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { Project, Category, Service, Inquiry, WebsiteSettings, HeroSlide } from "./types";
+import { Project, Category, Service, Inquiry, WebsiteSettings, HeroSlide, ScatterItem } from "./types";
 import prisma from "./prisma";
 
 const DATA_FILE = path.join(process.cwd(), "data", "db.json");
@@ -223,6 +223,89 @@ const defaultProjects: Project[] = [
   },
 ];
 
+export const defaultScatterItems: ScatterItem[] = [
+  {
+    id: "sc-1",
+    url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254640/18web/product-essence-botanique.jpg",
+    title: "Prism & Caustic",
+    caption: "Macro light refractions through crystal flacon",
+    category: "Still Life",
+    order: 0,
+  },
+  {
+    id: "sc-2",
+    url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254637/18web/portrait-window-shadows.jpg",
+    title: "Gentle Touch",
+    caption: "Hand against chalked limestone, 35mm study",
+    category: "Fine Art",
+    order: 1,
+  },
+  {
+    id: "sc-3",
+    url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254635/18web/prewedding-nisa-fathir-intimate.jpg",
+    title: "Velvet Reverie",
+    caption: "Intimate parlor conversation at twilight",
+    category: "Prewedding",
+    order: 2,
+  },
+  {
+    id: "sc-4",
+    url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254637/18web/portrait-raw-gaze-study.jpg",
+    title: "Solitude & Oak",
+    caption: "Resting gaze upon vintage bistro chair",
+    category: "Portrait",
+    order: 3,
+  },
+  {
+    id: "sc-5",
+    url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254630/18web/wedding-veil-breeze.jpg",
+    title: "Morning Linen",
+    caption: "Sunlit daylight studio lounging",
+    category: "Lifestyle",
+    order: 4,
+  },
+  {
+    id: "sc-6",
+    url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254631/18web/wedding-solitude-reflection.jpg",
+    title: "Epistle & Pearl",
+    caption: "Handmade botanical stationery & heirloom ear drop",
+    category: "Detail",
+    order: 5,
+  },
+  {
+    id: "sc-7",
+    url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254629/18web/wedding-whispers-cover.jpg",
+    title: "Carefree Bloom",
+    caption: "Afternoon unhurried slumber on linen",
+    category: "Intimate",
+    order: 6,
+  },
+  {
+    id: "sc-8",
+    url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254639/18web/fashion-nocturne-silhouette.jpg",
+    title: "The Noir Jacket",
+    caption: "Raw concrete studio standing posture, Autumn editorial",
+    category: "Fashion",
+    order: 7,
+  },
+  {
+    id: "sc-9",
+    url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254633/18web/graduation-cohort-celebration.jpg",
+    title: "UNSIKA Cohort",
+    caption: "Academic achievement milestone portrait",
+    category: "Graduation",
+    order: 8,
+  },
+  {
+    id: "sc-10",
+    url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254641/18web/street-urban-pulse-midnight.jpg",
+    title: "Sovereign Pose",
+    caption: "Seated posture under directional softbox",
+    category: "Portrait",
+    order: 9,
+  },
+];
+
 const defaultSettings: WebsiteSettings = {
   studioName: "DELAPAN BELAS.",
   monogram: "DB",
@@ -272,6 +355,9 @@ const defaultSettings: WebsiteSettings = {
     },
   ],
   heroAutoplayInterval: 6,
+  scatterHeadline: "The Scattered Archive",
+  scatterSubtitle: "Delapanbelas Project asymmetric tapestry celebrating light, fabric, and human expression. Click any composition to inspect in high resolution.",
+  scatterItems: defaultScatterItems,
   bioShort: "Based in Karawang, Indonesia, Delapanbelas.project is a creative agency and photography studio dedicated to capturing achievements, milestones, and celebrations with an editorial-grade aesthetic.",
   bioLong: "Founded on the belief that photography is visual poetry, Delapan Belas operates at the intersection of contemporary luxury, cinematic observation, and deep human connection. We have collaborated with couples, academic institutions, and brands across Indonesia.",
   philosophy: "The photograph is not an attempt to freeze time, but a quiet commitment to honor the feeling that lived inside it.",
@@ -768,12 +854,43 @@ export const deleteInquiry = async (id: string): Promise<boolean> => {
 
 export const getSettings = async (): Promise<WebsiteSettings> => {
   try {
-    const [dbSettings, slides] = await Promise.all([
+    const [dbSettings, slides, scatter] = await Promise.all([
       prisma.websiteSettings.findUnique({ where: { id: "settings-1" } }),
       prisma.heroSlide.findMany({ orderBy: { order: "asc" } }),
+      prisma.scatterItem.findMany({ orderBy: { order: "asc" } }),
     ]);
 
     if (dbSettings) {
+      let finalScatter: ScatterItem[] = scatter.map((sc, i) => ({
+        id: sc.id,
+        url: sc.url,
+        title: sc.title,
+        caption: sc.caption || undefined,
+        category: sc.category,
+        order: sc.order ?? i,
+      }));
+
+      if (finalScatter.length === 0) {
+        finalScatter = defaultScatterItems;
+        // Seed default items to DB asynchronously
+        Promise.all(
+          defaultScatterItems.map((it, idx) =>
+            prisma.scatterItem.upsert({
+              where: { id: it.id },
+              update: {},
+              create: {
+                id: it.id,
+                url: it.url,
+                title: it.title,
+                caption: it.caption || "",
+                category: it.category,
+                order: idx,
+              },
+            }).catch(() => {})
+          )
+        ).catch(() => {});
+      }
+
       return {
         studioName: dbSettings.studioName,
         monogram: dbSettings.monogram,
@@ -785,6 +902,9 @@ export const getSettings = async (): Promise<WebsiteSettings> => {
         heroSubtitle: dbSettings.heroSubtitle,
         heroCtaText: dbSettings.heroCtaText,
         heroAutoplayInterval: dbSettings.heroAutoplayInterval,
+        scatterHeadline: dbSettings.scatterHeadline || "The Scattered Archive",
+        scatterSubtitle: dbSettings.scatterSubtitle || "Delapanbelas Project asymmetric tapestry celebrating light, fabric, and human expression. Click any composition to inspect in high resolution.",
+        scatterItems: finalScatter,
         heroSlides: slides.map((sl) => ({
           id: sl.id,
           url: sl.url,
@@ -823,6 +943,12 @@ export const getSettings = async (): Promise<WebsiteSettings> => {
     db.settings.heroAutoplayInterval = db.settings.heroAutoplayInterval || 6;
     writeDB(db);
   }
+  if (!db.settings.scatterItems || db.settings.scatterItems.length === 0) {
+    db.settings.scatterItems = defaultScatterItems;
+    db.settings.scatterHeadline = db.settings.scatterHeadline || defaultSettings.scatterHeadline;
+    db.settings.scatterSubtitle = db.settings.scatterSubtitle || defaultSettings.scatterSubtitle;
+    writeDB(db);
+  }
   return db.settings;
 };
 
@@ -841,6 +967,8 @@ export const updateSettings = async (data: Partial<WebsiteSettings>): Promise<We
         ...(data.heroSubtitle && { heroSubtitle: data.heroSubtitle }),
         ...(data.heroCtaText && { heroCtaText: data.heroCtaText }),
         ...(data.heroAutoplayInterval !== undefined && { heroAutoplayInterval: data.heroAutoplayInterval }),
+        ...(data.scatterHeadline !== undefined && { scatterHeadline: data.scatterHeadline }),
+        ...(data.scatterSubtitle !== undefined && { scatterSubtitle: data.scatterSubtitle }),
         ...(data.bioShort && { bioShort: data.bioShort }),
         ...(data.bioLong && { bioLong: data.bioLong }),
         ...(data.philosophy && { philosophy: data.philosophy }),
@@ -869,6 +997,8 @@ export const updateSettings = async (data: Partial<WebsiteSettings>): Promise<We
         heroSubtitle: data.heroSubtitle || "",
         heroCtaText: data.heroCtaText || "Explore Portfolio",
         heroAutoplayInterval: data.heroAutoplayInterval || 6,
+        scatterHeadline: data.scatterHeadline || "The Scattered Archive",
+        scatterSubtitle: data.scatterSubtitle || "",
         bioShort: data.bioShort || "",
         bioLong: data.bioLong || "",
         philosophy: data.philosophy || "",
@@ -903,6 +1033,24 @@ export const updateSettings = async (data: Partial<WebsiteSettings>): Promise<We
             subtitle: slide.subtitle || "",
             ctaText: slide.ctaText || "Explore Portfolio",
             ctaLink: slide.ctaLink || "/portfolio",
+            order: i,
+          },
+        });
+      }
+    }
+
+    if (data.scatterItems && Array.isArray(data.scatterItems)) {
+      // Re-create scatter items to preserve order
+      await prisma.scatterItem.deleteMany();
+      for (let i = 0; i < data.scatterItems.length; i++) {
+        const item = data.scatterItems[i];
+        await prisma.scatterItem.create({
+          data: {
+            id: item.id || `sc-${Date.now()}-${i}`,
+            url: item.url,
+            title: item.title,
+            caption: item.caption || "",
+            category: item.category,
             order: i,
           },
         });

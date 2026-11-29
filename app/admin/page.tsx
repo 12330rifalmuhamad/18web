@@ -46,7 +46,7 @@ import {
   Moon
 } from "lucide-react";
 import DelapanBelasLogo from "@/components/DelapanBelasLogo";
-import { Project, Service, Category, Inquiry, WebsiteSettings, GalleryImage, HeroSlide } from "@/lib/types";
+import { Project, Service, Category, Inquiry, WebsiteSettings, GalleryImage, HeroSlide, ScatterItem } from "@/lib/types";
 
 interface CloudinaryAsset {
   public_id: string;
@@ -108,7 +108,7 @@ export default function AdminDashboardPage() {
 
   // Media Picker Modal (to pick an asset from Cloudinary into project, gallery, or hero slide)
   const [isMediaPickerOpen, setIsMediaPickerOpen] = useState(false);
-  const [mediaPickerTarget, setMediaPickerTarget] = useState<"projectCover" | "galleryAdd" | "aboutImage" | "heroSlide">("projectCover");
+  const [mediaPickerTarget, setMediaPickerTarget] = useState<"projectCover" | "galleryAdd" | "aboutImage" | "heroSlide" | "scatterItem">("projectCover");
 
   // Hero Slide Modal State
   const [slideModalOpen, setSlideModalOpen] = useState(false);
@@ -125,6 +125,18 @@ export default function AdminDashboardPage() {
     ctaLink: "",
   });
   const [uploadingSlideImg, setUploadingSlideImg] = useState(false);
+
+  // Scatter Grid Modal State
+  const [scatterModalOpen, setScatterModalOpen] = useState(false);
+  const [editingScatterIndex, setEditingScatterIndex] = useState<number | null>(null);
+  const [scatterForm, setScatterForm] = useState<ScatterItem>({
+    id: "",
+    url: "",
+    title: "",
+    caption: "",
+    category: "",
+  });
+  const [uploadingScatterImg, setUploadingScatterImg] = useState(false);
 
   // Photo URL adder for Gallery tab
   const [newPhotoUrl, setNewPhotoUrl] = useState("");
@@ -207,6 +219,15 @@ export default function AdminDashboardPage() {
         method: "POST",
         body: formData,
       });
+
+      if (!res.ok) {
+        if (res.status === 413) {
+          throw new Error("Ukuran file terlalu besar (HTTP 413 Request Entity Too Large). Batas upload Nginx di server perlu dinaikkan.");
+        }
+        const text = await res.text();
+        throw new Error(`Server status ${res.status}: ${text.slice(0, 80)}`);
+      }
+
       const data = await res.json();
 
       if (data.success) {
@@ -241,6 +262,8 @@ export default function AdminDashboardPage() {
       }
     } else if (mediaPickerTarget === "heroSlide") {
       setSlideForm((prev) => ({ ...prev, url }));
+    } else if (mediaPickerTarget === "scatterItem") {
+      setScatterForm((prev) => ({ ...prev, url }));
     }
     setIsMediaPickerOpen(false);
   };
@@ -380,6 +403,15 @@ export default function AdminDashboardPage() {
         method: "POST",
         body: formData,
       });
+
+      if (!res.ok) {
+        if (res.status === 413) {
+          throw new Error("Ukuran file terlalu besar (HTTP 413 Request Entity Too Large). Batas upload Nginx di server perlu dinaikkan.");
+        }
+        const text = await res.text();
+        throw new Error(`Server status ${res.status}: ${text.slice(0, 80)}`);
+      }
+
       const data = await res.json();
 
       if (data.success && data.data?.secure_url) {
@@ -392,6 +424,161 @@ export default function AdminDashboardPage() {
       alert("Upload failed: " + (err as Error).message);
     } finally {
       setUploadingSlideImg(false);
+    }
+  };
+
+  // Scatter Canvas Management Helpers
+  const openAddScatterModal = () => {
+    setEditingScatterIndex(null);
+    setScatterForm({
+      id: `sc-${Date.now()}`,
+      url: cloudinaryAssets[0]?.secure_url || "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254640/18web/product-essence-botanique.jpg",
+      title: "",
+      caption: "",
+      category: "Editorial",
+    });
+    setScatterModalOpen(true);
+  };
+
+  const openEditScatterModal = (idx: number) => {
+    if (!settings || !settings.scatterItems) return;
+    setEditingScatterIndex(idx);
+    setScatterForm({ ...settings.scatterItems[idx] });
+    setScatterModalOpen(true);
+  };
+
+  const handleSaveScatterModal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!settings) return;
+    if (!scatterForm.url.trim()) {
+      alert("Please provide an image URL for the canvas photograph.");
+      return;
+    }
+
+    const currentItems = [...(settings.scatterItems || [])];
+    if (editingScatterIndex !== null && editingScatterIndex >= 0) {
+      currentItems[editingScatterIndex] = scatterForm;
+    } else {
+      currentItems.push({
+        ...scatterForm,
+        id: scatterForm.id || `sc-${Date.now()}`,
+      });
+    }
+
+    const updatedSettings = {
+      ...settings,
+      scatterItems: currentItems,
+    };
+    setSettings(updatedSettings);
+    setScatterModalOpen(false);
+
+    try {
+      const res = await fetch("/api/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updatedSettings),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSettings(data.data);
+      }
+    } catch (err) {
+      console.error("Failed to auto-save scatter photo:", err);
+    }
+  };
+
+  const handleDeleteScatter = async (idx: number) => {
+    if (!settings || !settings.scatterItems) return;
+    if (!confirm("Are you sure you want to remove this photograph from the Scattered Archive?")) return;
+
+    const currentItems = settings.scatterItems.filter((_, i) => i !== idx);
+    const updatedSettings = {
+      ...settings,
+      scatterItems: currentItems,
+    };
+    setSettings(updatedSettings);
+
+    try {
+      const res = await fetch("/api/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updatedSettings),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSettings(data.data);
+      }
+    } catch (err) {
+      console.error("Failed to auto-save scatter photo deletion:", err);
+    }
+  };
+
+  const handleMoveScatter = async (idx: number, direction: "up" | "down") => {
+    if (!settings || !settings.scatterItems) return;
+    const currentItems = [...settings.scatterItems];
+    const targetIdx = direction === "up" ? idx - 1 : idx + 1;
+    if (targetIdx < 0 || targetIdx >= currentItems.length) return;
+
+    const temp = currentItems[idx];
+    currentItems[idx] = currentItems[targetIdx];
+    currentItems[targetIdx] = temp;
+
+    const updatedSettings = {
+      ...settings,
+      scatterItems: currentItems,
+    };
+    setSettings(updatedSettings);
+
+    try {
+      const res = await fetch("/api/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updatedSettings),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSettings(data.data);
+      }
+    } catch (err) {
+      console.error("Failed to auto-save scatter photo reorder:", err);
+    }
+  };
+
+  const handleScatterImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingScatterImg(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("folder", "public/18web");
+
+      const res = await fetch("/api/cloudinary", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!res.ok) {
+        if (res.status === 413) {
+          throw new Error("Ukuran file terlalu besar (HTTP 413 Request Entity Too Large). Batas upload Nginx di server perlu dinaikkan.");
+        }
+        const text = await res.text();
+        throw new Error(`Server status ${res.status}: ${text.slice(0, 80)}`);
+      }
+
+      const data = await res.json();
+
+      if (data.success && data.data?.secure_url) {
+        setScatterForm((prev) => ({ ...prev, url: data.data.secure_url }));
+        fetchCloudinaryAssets();
+      } else {
+        alert("Upload error: " + (data.error || "Unknown"));
+      }
+    } catch (err) {
+      alert("Upload failed: " + (err as Error).message);
+    } finally {
+      setUploadingScatterImg(false);
     }
   };
 
@@ -1232,6 +1419,193 @@ export default function AdminDashboardPage() {
                     </button>
                   </div>
                 </form>
+
+                {/* 3. EDITORIAL SCATTER CANVAS ("The Scattered Archive") */}
+                <div className="bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 p-6 sm:p-8 space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-black/10 dark:border-white/10">
+                    <div>
+                      <div className="flex items-center gap-2 text-forest mb-1 font-mono text-[10px] uppercase tracking-widest">
+                        <Layers size={14} />
+                        <span>Homepage Magazine Canvas</span>
+                      </div>
+                      <h3 className="font-serif text-2xl text-noir-900 dark:text-offwhite">
+                        Editorial Scatter Canvas ({settings.scatterItems?.length || 0} Photos)
+                      </h3>
+                      <p className="text-xs text-noir-500 font-sans mt-1">
+                        Atur galeri foto asimetris khas editorial majalah pada halaman utama (&ldquo;The Scattered Archive&rdquo;). Setiap foto menempati posisi kanvas unik dengan caption & preview resolusi tinggi.
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={openAddScatterModal}
+                      className="py-2.5 px-4 bg-forest text-white text-xs uppercase tracking-[0.2em] font-medium hover:bg-forest-light transition-colors flex items-center gap-2 self-start sm:self-auto"
+                    >
+                      <Plus size={14} />
+                      <span>Add Canvas Photo</span>
+                    </button>
+                  </div>
+
+                  {/* Section Title & Subtitle Settings */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-offwhite-alt dark:bg-noir-950/60 border border-black/10 dark:border-white/10">
+                    <div>
+                      <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-1.5">
+                        Section Headline
+                      </label>
+                      <input
+                        type="text"
+                        value={settings.scatterHeadline || ""}
+                        placeholder="The Scattered Archive"
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setSettings({ ...settings, scatterHeadline: val });
+                        }}
+                        onBlur={() => {
+                          fetch("/api/settings", {
+                            method: "PUT",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ ...settings, scatterHeadline: settings.scatterHeadline }),
+                          });
+                        }}
+                        className="w-full bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 px-3 py-2 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-1.5">
+                        Section Subtitle / Narrative
+                      </label>
+                      <input
+                        type="text"
+                        value={settings.scatterSubtitle || ""}
+                        placeholder="Delapanbelas Project asymmetric tapestry..."
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setSettings({ ...settings, scatterSubtitle: val });
+                        }}
+                        onBlur={() => {
+                          fetch("/api/settings", {
+                            method: "PUT",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ ...settings, scatterSubtitle: settings.scatterSubtitle }),
+                          });
+                        }}
+                        className="w-full bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 px-3 py-2 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Scatter Items List */}
+                  {(!settings.scatterItems || settings.scatterItems.length === 0) ? (
+                    <div className="p-10 border border-dashed border-black/15 dark:border-white/15 text-center space-y-3">
+                      <Images size={28} className="mx-auto text-noir-400" />
+                      <p className="font-serif text-lg">No canvas photos added yet.</p>
+                      <p className="text-xs text-noir-500 font-sans max-w-md mx-auto">
+                        Tambahkan foto untuk mengisi susunan kolase asimetris di beranda.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={openAddScatterModal}
+                        className="py-2 px-5 bg-noir-900 text-offwhite dark:bg-offwhite dark:text-noir-900 text-xs uppercase tracking-[0.2em] font-medium hover:bg-forest hover:text-white transition-colors"
+                      >
+                        Add First Photo
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {settings.scatterItems.map((item, sIdx) => {
+                        const isFirst = sIdx === 0;
+                        const isLast = sIdx === (settings.scatterItems?.length || 1) - 1;
+
+                        return (
+                          <div
+                            key={item.id || sIdx}
+                            className="flex items-center justify-between gap-3 p-3.5 border border-black/10 dark:border-white/10 bg-offwhite-alt dark:bg-noir-950/60 hover:border-black/25 dark:hover:border-white/25 transition-all"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              {/* Slot Number */}
+                              <div className="flex flex-col items-center justify-center w-7 flex-shrink-0">
+                                <span className="font-mono text-[10px] font-semibold text-noir-400">
+                                  #{sIdx + 1}
+                                </span>
+                              </div>
+
+                              {/* Thumbnail preview */}
+                              <div className="relative w-16 h-20 sm:w-20 sm:h-24 flex-shrink-0 bg-neutral-900 overflow-hidden border border-black/10 dark:border-white/10">
+                                <Image
+                                  src={item.url}
+                                  alt={item.title || "Canvas item"}
+                                  fill
+                                  sizes="100px"
+                                  className="object-cover"
+                                />
+                              </div>
+
+                              {/* Metadata */}
+                              <div className="space-y-0.5 min-w-0">
+                                <span className="inline-block font-mono text-[9px] uppercase tracking-widest text-forest px-1.5 py-0.5 bg-forest/10 rounded">
+                                  {item.category || "Editorial"}
+                                </span>
+                                <h4 className="font-serif text-sm text-noir-900 dark:text-offwhite font-normal truncate">
+                                  {item.title || "Untitled"}
+                                </h4>
+                                {item.caption && (
+                                  <p className="text-[10px] font-sans text-noir-500 italic truncate max-w-[200px] sm:max-w-[280px]">
+                                    {item.caption}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Actions */}
+                            <div className="flex items-center gap-1.5 flex-shrink-0">
+                              {/* Reorder Buttons */}
+                              <div className="flex flex-col border border-black/10 dark:border-white/10 rounded overflow-hidden">
+                                <button
+                                  type="button"
+                                  disabled={isFirst}
+                                  onClick={() => handleMoveScatter(sIdx, "up")}
+                                  title="Move Up"
+                                  className="p-1 text-noir-500 hover:text-noir-900 dark:hover:text-white disabled:opacity-20 disabled:cursor-not-allowed hover:bg-black/5 dark:hover:bg-white/5"
+                                >
+                                  <ChevronUp size={12} />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isLast}
+                                  onClick={() => handleMoveScatter(sIdx, "down")}
+                                  title="Move Down"
+                                  className="p-1 text-noir-500 hover:text-noir-900 dark:hover:text-white disabled:opacity-20 disabled:cursor-not-allowed hover:bg-black/5 dark:hover:bg-white/5 border-t border-black/10 dark:border-white/10"
+                                >
+                                  <ChevronDown size={12} />
+                                </button>
+                              </div>
+
+                              {/* Edit Button */}
+                              <button
+                                type="button"
+                                onClick={() => openEditScatterModal(sIdx)}
+                                className="p-2 border border-black/10 dark:border-white/10 text-xs font-mono flex items-center gap-1 hover:bg-black/5 dark:hover:bg-white/5 rounded"
+                                title="Edit Photo Details"
+                              >
+                                <Edit size={13} />
+                              </button>
+
+                              {/* Delete Button */}
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteScatter(sIdx)}
+                                className="p-2 border border-red-200 dark:border-red-900/40 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 text-xs font-mono flex items-center rounded"
+                                title="Delete Photo"
+                              >
+                                <Trash2 size={13} />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 
@@ -2483,6 +2857,146 @@ export default function AdminDashboardPage() {
                   className="px-6 py-2 bg-forest text-white text-xs uppercase tracking-widest font-mono hover:bg-forest-light transition-colors"
                 >
                   Save Slide
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* Scatter Item Add / Edit Modal */}
+      {scatterModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+          <div className="bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 max-w-2xl w-full p-6 sm:p-8 space-y-6 max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div className="flex items-center justify-between pb-4 border-b border-black/10 dark:border-white/10">
+              <div className="flex items-center gap-2 text-forest">
+                <Layers size={18} />
+                <h3 className="font-serif text-xl text-noir-900 dark:text-offwhite">
+                  {editingScatterIndex !== null ? `Edit Canvas Slot #${editingScatterIndex + 1}` : "Add Photo to Canvas"}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setScatterModalOpen(false)}
+                className="text-noir-400 hover:text-noir-900 dark:hover:text-white text-xs font-mono uppercase"
+              >
+                Close (Esc)
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveScatterModal} className="space-y-5">
+              {/* Image Preview & Selection */}
+              <div>
+                <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-2">
+                  Canvas Photography Image *
+                </label>
+
+                {scatterForm.url && (
+                  <div className="relative aspect-[3/4] max-w-[200px] mx-auto mb-3 bg-neutral-900 border border-black/10 dark:border-white/10 overflow-hidden">
+                    <Image
+                      src={scatterForm.url}
+                      alt="Scatter preview"
+                      fill
+                      sizes="200px"
+                      className="object-cover"
+                    />
+                  </div>
+                )}
+
+                <div className="flex flex-col sm:flex-row gap-2 mb-2">
+                  <input
+                    type="url"
+                    required
+                    placeholder="Image URL (https://res.cloudinary.com/...)"
+                    value={scatterForm.url}
+                    onChange={(e) => setScatterForm({ ...scatterForm, url: e.target.value })}
+                    className="flex-1 bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-4 py-2.5 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMediaPickerTarget("scatterItem");
+                      setIsMediaPickerOpen(true);
+                    }}
+                    className="py-2.5 px-4 bg-forest text-white text-xs font-mono uppercase tracking-wider hover:bg-forest-light flex items-center justify-center gap-1.5 whitespace-nowrap"
+                  >
+                    <Cloud size={13} />
+                    <span>Pick from 18web</span>
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <label className="cursor-pointer inline-flex items-center gap-1.5 text-[11px] font-mono text-noir-500 hover:text-forest">
+                    <Upload size={12} />
+                    <span>{uploadingScatterImg ? "Uploading photo..." : "Upload photo from computer to Cloudinary"}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleScatterImageUpload}
+                      className="hidden"
+                      disabled={uploadingScatterImg}
+                    />
+                  </label>
+                </div>
+              </div>
+
+              {/* Title & Category */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-1">
+                    Photo Title *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Prism & Caustic"
+                    value={scatterForm.title}
+                    onChange={(e) => setScatterForm({ ...scatterForm, title: e.target.value })}
+                    className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-3 py-2 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-1">
+                    Category Tag
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Fine Art, Fashion, Wedding"
+                    value={scatterForm.category}
+                    onChange={(e) => setScatterForm({ ...scatterForm, category: e.target.value })}
+                    className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-3 py-2 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                  />
+                </div>
+              </div>
+
+              {/* Caption */}
+              <div>
+                <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-1">
+                  Editorial Caption / Story Details
+                </label>
+                <textarea
+                  rows={2}
+                  placeholder="e.g. Macro light refractions through crystal flacon"
+                  value={scatterForm.caption || ""}
+                  onChange={(e) => setScatterForm({ ...scatterForm, caption: e.target.value })}
+                  className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-3 py-2 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                />
+              </div>
+
+              {/* Modal Actions */}
+              <div className="pt-4 border-t border-black/10 dark:border-white/10 flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setScatterModalOpen(false)}
+                  className="py-2.5 px-5 border border-black/10 dark:border-white/10 text-xs font-mono uppercase text-noir-600 dark:text-noir-300 hover:bg-black/5 dark:hover:bg-white/5"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="py-2.5 px-6 bg-forest text-white text-xs font-mono uppercase tracking-wider hover:bg-forest-light transition-colors"
+                >
+                  Save Photo
                 </button>
               </div>
             </form>

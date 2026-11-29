@@ -478,6 +478,90 @@
       }
     ],
     "heroAutoplayInterval": 6,
+    "scatterHeadline": "The Scattered Archive",
+    "scatterSubtitle": "Delapanbelas Project asymmetric tapestry celebrating light, fabric, and human expression. Click any composition to inspect in high resolution.",
+    "scatterItems": [
+      {
+        "id": "sc-1",
+        "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254640/18web/product-essence-botanique.jpg",
+        "title": "Prism & Caustic",
+        "caption": "Macro light refractions through crystal flacon",
+        "category": "Still Life",
+        "order": 0
+      },
+      {
+        "id": "sc-2",
+        "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254637/18web/portrait-window-shadows.jpg",
+        "title": "Gentle Touch",
+        "caption": "Hand against chalked limestone, 35mm study",
+        "category": "Fine Art",
+        "order": 1
+      },
+      {
+        "id": "sc-3",
+        "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254635/18web/prewedding-nisa-fathir-intimate.jpg",
+        "title": "Velvet Reverie",
+        "caption": "Intimate parlor conversation at twilight",
+        "category": "Prewedding",
+        "order": 2
+      },
+      {
+        "id": "sc-4",
+        "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254637/18web/portrait-raw-gaze-study.jpg",
+        "title": "Solitude & Oak",
+        "caption": "Resting gaze upon vintage bistro chair",
+        "category": "Portrait",
+        "order": 3
+      },
+      {
+        "id": "sc-5",
+        "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254630/18web/wedding-veil-breeze.jpg",
+        "title": "Morning Linen",
+        "caption": "Sunlit daylight studio lounging",
+        "category": "Lifestyle",
+        "order": 4
+      },
+      {
+        "id": "sc-6",
+        "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254631/18web/wedding-solitude-reflection.jpg",
+        "title": "Epistle & Pearl",
+        "caption": "Handmade botanical stationery & heirloom ear drop",
+        "category": "Detail",
+        "order": 5
+      },
+      {
+        "id": "sc-7",
+        "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254629/18web/wedding-whispers-cover.jpg",
+        "title": "Carefree Bloom",
+        "caption": "Afternoon unhurried slumber on linen",
+        "category": "Intimate",
+        "order": 6
+      },
+      {
+        "id": "sc-8",
+        "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254639/18web/fashion-nocturne-silhouette.jpg",
+        "title": "The Noir Jacket",
+        "caption": "Raw concrete studio standing posture, Autumn editorial",
+        "category": "Fashion",
+        "order": 7
+      },
+      {
+        "id": "sc-9",
+        "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254633/18web/graduation-cohort-celebration.jpg",
+        "title": "UNSIKA Cohort",
+        "caption": "Academic achievement milestone portrait",
+        "category": "Graduation",
+        "order": 8
+      },
+      {
+        "id": "sc-10",
+        "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254641/18web/street-urban-pulse-midnight.jpg",
+        "title": "Sovereign Pose",
+        "caption": "Seated posture under directional softbox",
+        "category": "Portrait",
+        "order": 9
+      }
+    ],
     "bioShort": "Based in Karawang, Indonesia, Delapanbelas.project is a creative agency and photography studio dedicated to capturing achievements, milestones, and celebrations with an editorial-grade aesthetic.",
     "bioLong": "Founded on the belief that photography is visual poetry, Delapan Belas operates at the intersection of contemporary luxury, cinematic observation, and deep human connection. We have collaborated with couples, academic institutions, and brands across Indonesia.",
     "philosophy": "The photograph is not an attempt to freeze time, but a quiet commitment to honor the feeling that lived inside it.",

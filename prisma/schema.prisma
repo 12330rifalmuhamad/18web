@@ -95,6 +95,17 @@ model HeroSlide {
   updatedAt DateTime @updatedAt
 }
 
+model ScatterItem {
+  id        String   @id @default(cuid())
+  url       String
+  title     String
+  caption   String?  @db.Text
+  category  String
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
 model WebsiteSettings {
   id                   String   @id @default("settings-1")
   studioName           String   @default("DELAPAN BELAS.")
@@ -107,6 +118,8 @@ model WebsiteSettings {
   heroSubtitle         String   @db.Text
   heroCtaText          String
   heroAutoplayInterval Int      @default(6)
+  scatterHeadline      String?  @default("The Scattered Archive")
+  scatterSubtitle      String?  @db.Text
   bioShort             String   @db.Text
   bioLong              String   @db.Text
   philosophy           String   @db.Text

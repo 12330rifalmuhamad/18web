@@ -5,122 +5,114 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Eye } from "lucide-react";
 import Lightbox from "./Lightbox";
-import { GalleryImage } from "@/lib/types";
+import { GalleryImage, ScatterItem } from "@/lib/types";
 
-export default function EditorialScatterGrid() {
+interface Props {
+  items?: ScatterItem[];
+  headline?: string;
+  subtitle?: string;
+}
+
+const slotStyles = [
+  { posClass: "lg:top-[4%] lg:left-[18%]", widthClass: "w-[110px] md:w-[130px] lg:w-[150px]", heightClass: "h-[140px] md:h-[160px] lg:h-[180px]" },
+  { posClass: "lg:top-[6%] lg:left-[30%]", widthClass: "w-[100px] md:w-[110px] lg:w-[125px]", heightClass: "h-[130px] md:h-[150px] lg:h-[165px]" },
+  { posClass: "lg:top-[22%] lg:left-[5%]", widthClass: "w-[150px] md:w-[180px] lg:w-[200px]", heightClass: "h-[190px] md:h-[220px] lg:h-[250px]" },
+  { posClass: "lg:top-[40%] lg:left-[26%]", widthClass: "w-[170px] md:w-[200px] lg:w-[220px]", heightClass: "h-[220px] md:h-[260px] lg:h-[280px]" },
+  { posClass: "lg:top-[56%] lg:left-[11%]", widthClass: "w-[160px] md:w-[190px] lg:w-[210px]", heightClass: "h-[200px] md:h-[230px] lg:h-[250px]" },
+  { posClass: "lg:top-[34%] lg:left-[50%]", widthClass: "w-[100px] md:w-[115px] lg:w-[130px]", heightClass: "h-[130px] md:h-[145px] lg:h-[160px]" },
+  { posClass: "lg:top-[34%] lg:left-[61%]", widthClass: "w-[100px] md:w-[115px] lg:w-[130px]", heightClass: "h-[130px] md:h-[145px] lg:h-[160px]" },
+  { posClass: "lg:top-[12%] lg:left-[69%]", widthClass: "w-[200px] md:w-[240px] lg:w-[270px]", heightClass: "h-[270px] md:h-[320px] lg:h-[360px]" },
+  { posClass: "lg:top-[58%] lg:left-[60%]", widthClass: "w-[170px] md:w-[200px] lg:w-[220px]", heightClass: "h-[230px] md:h-[270px] lg:h-[300px]" },
+  { posClass: "lg:top-[52%] lg:left-[83%]", widthClass: "w-[150px] md:w-[180px] lg:w-[195px]", heightClass: "h-[200px] md:h-[235px] lg:h-[260px]" },
+];
+
+const fallbackItems: ScatterItem[] = [
+  {
+    id: "sc-1",
+    url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254640/18web/product-essence-botanique.jpg",
+    title: "Prism & Caustic",
+    caption: "Macro light refractions through crystal flacon",
+    category: "Still Life",
+  },
+  {
+    id: "sc-2",
+    url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254637/18web/portrait-window-shadows.jpg",
+    title: "Gentle Touch",
+    caption: "Hand against chalked limestone, 35mm study",
+    category: "Fine Art",
+  },
+  {
+    id: "sc-3",
+    url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254635/18web/prewedding-nisa-fathir-intimate.jpg",
+    title: "Velvet Reverie",
+    caption: "Intimate parlor conversation at twilight",
+    category: "Prewedding",
+  },
+  {
+    id: "sc-4",
+    url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254637/18web/portrait-raw-gaze-study.jpg",
+    title: "Solitude & Oak",
+    caption: "Resting gaze upon vintage bistro chair",
+    category: "Portrait",
+  },
+  {
+    id: "sc-5",
+    url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254630/18web/wedding-veil-breeze.jpg",
+    title: "Morning Linen",
+    caption: "Sunlit daylight studio lounging",
+    category: "Lifestyle",
+  },
+  {
+    id: "sc-6",
+    url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254631/18web/wedding-solitude-reflection.jpg",
+    title: "Epistle & Pearl",
+    caption: "Handmade botanical stationery & heirloom ear drop",
+    category: "Detail",
+  },
+  {
+    id: "sc-7",
+    url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254629/18web/wedding-whispers-cover.jpg",
+    title: "Carefree Bloom",
+    caption: "Afternoon unhurried slumber on linen",
+    category: "Intimate",
+  },
+  {
+    id: "sc-8",
+    url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254639/18web/fashion-nocturne-silhouette.jpg",
+    title: "The Noir Jacket",
+    caption: "Raw concrete studio standing posture, Autumn editorial",
+    category: "Fashion",
+  },
+  {
+    id: "sc-9",
+    url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254633/18web/graduation-cohort-celebration.jpg",
+    title: "UNSIKA Cohort",
+    caption: "Academic achievement milestone portrait",
+    category: "Graduation",
+  },
+  {
+    id: "sc-10",
+    url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254641/18web/street-urban-pulse-midnight.jpg",
+    title: "Sovereign Pose",
+    caption: "Seated posture under directional softbox",
+    category: "Portrait",
+  },
+];
+
+export default function EditorialScatterGrid({
+  items,
+  headline = "The Scattered Archive",
+  subtitle = "Delapanbelas Project asymmetric tapestry celebrating light, fabric, and human expression. Click any composition to inspect in high resolution.",
+}: Props) {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [selectedIdx, setSelectedIdx] = useState(0);
 
-  // Scattered photos inspired directly by the reference editorial layout, using Cloudinary 18web assets
-  const scatterImages: (GalleryImage & {
-    title: string;
-    category: string;
-    posClass: string;
-    widthClass: string;
-    heightClass: string;
-    rotationClass?: string;
-  })[] = [
-    {
-      id: "sc-1",
-      url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254640/18web/product-essence-botanique.jpg",
-      title: "Prism & Caustic",
-      caption: "Macro light refractions through crystal flacon",
-      category: "Still Life",
-      posClass: "lg:top-[4%] lg:left-[18%]",
-      widthClass: "w-[110px] md:w-[130px] lg:w-[150px]",
-      heightClass: "h-[140px] md:h-[160px] lg:h-[180px]",
-    },
-    {
-      id: "sc-2",
-      url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254637/18web/portrait-window-shadows.jpg",
-      title: "Gentle Touch",
-      caption: "Hand against chalked limestone, 35mm study",
-      category: "Fine Art",
-      posClass: "lg:top-[6%] lg:left-[30%]",
-      widthClass: "w-[100px] md:w-[110px] lg:w-[125px]",
-      heightClass: "h-[130px] md:h-[150px] lg:h-[165px]",
-    },
-    {
-      id: "sc-3",
-      url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254635/18web/prewedding-nisa-fathir-intimate.jpg",
-      title: "Velvet Reverie",
-      caption: "Intimate parlor conversation at twilight",
-      category: "Prewedding",
-      posClass: "lg:top-[22%] lg:left-[5%]",
-      widthClass: "w-[150px] md:w-[180px] lg:w-[200px]",
-      heightClass: "h-[190px] md:h-[220px] lg:h-[250px]",
-    },
-    {
-      id: "sc-4",
-      url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254637/18web/portrait-raw-gaze-study.jpg",
-      title: "Solitude & Oak",
-      caption: "Resting gaze upon vintage bistro chair",
-      category: "Portrait",
-      posClass: "lg:top-[40%] lg:left-[26%]",
-      widthClass: "w-[170px] md:w-[200px] lg:w-[220px]",
-      heightClass: "h-[220px] md:h-[260px] lg:h-[280px]",
-    },
-    {
-      id: "sc-5",
-      url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254630/18web/wedding-veil-breeze.jpg",
-      title: "Morning Linen",
-      caption: "Sunlit daylight studio lounging",
-      category: "Lifestyle",
-      posClass: "lg:top-[56%] lg:left-[11%]",
-      widthClass: "w-[160px] md:w-[190px] lg:w-[210px]",
-      heightClass: "h-[200px] md:h-[230px] lg:h-[250px]",
-    },
-    {
-      id: "sc-6",
-      url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254631/18web/wedding-solitude-reflection.jpg",
-      title: "Epistle & Pearl",
-      caption: "Handmade botanical stationery & heirloom ear drop",
-      category: "Detail",
-      posClass: "lg:top-[34%] lg:left-[50%]",
-      widthClass: "w-[100px] md:w-[115px] lg:w-[130px]",
-      heightClass: "h-[130px] md:h-[145px] lg:h-[160px]",
-    },
-    {
-      id: "sc-7",
-      url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254629/18web/wedding-whispers-cover.jpg",
-      title: "Carefree Bloom",
-      caption: "Afternoon unhurried slumber on linen",
-      category: "Intimate",
-      posClass: "lg:top-[34%] lg:left-[61%]",
-      widthClass: "w-[100px] md:w-[115px] lg:w-[130px]",
-      heightClass: "h-[130px] md:h-[145px] lg:h-[160px]",
-    },
-    {
-      id: "sc-8",
-      url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254639/18web/fashion-nocturne-silhouette.jpg",
-      title: "The Noir Jacket",
-      caption: "Raw concrete studio standing posture, Autumn editorial",
-      category: "Fashion",
-      posClass: "lg:top-[12%] lg:left-[69%]",
-      widthClass: "w-[200px] md:w-[240px] lg:w-[270px]",
-      heightClass: "h-[270px] md:h-[320px] lg:h-[360px]",
-    },
-    {
-      id: "sc-9",
-      url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254633/18web/graduation-cohort-celebration.jpg",
-      title: "UNSIKA Cohort",
-      caption: "Academic achievement milestone portrait",
-      category: "Graduation",
-      posClass: "lg:top-[58%] lg:left-[60%]",
-      widthClass: "w-[170px] md:w-[200px] lg:w-[220px]",
-      heightClass: "h-[230px] md:h-[270px] lg:h-[300px]",
-    },
-    {
-      id: "sc-10",
-      url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254641/18web/street-urban-pulse-midnight.jpg",
-      title: "Sovereign Pose",
-      caption: "Seated posture under directional softbox",
-      category: "Portrait",
-      posClass: "lg:top-[52%] lg:left-[83%]",
-      widthClass: "w-[150px] md:w-[180px] lg:w-[195px]",
-      heightClass: "h-[200px] md:h-[235px] lg:h-[260px]",
-    },
-  ];
+  const activeItems = items && items.length > 0 ? items : fallbackItems;
+
+  const scatterImages = activeItems.map((photo, idx) => ({
+    ...photo,
+    ...slotStyles[idx % slotStyles.length],
+  }));
 
   const openPhoto = (idx: number) => {
     setSelectedIdx(idx);
