@@ -36,10 +36,27 @@ async function main() {
 
   // 2. Seed Projects & Gallery Images
   console.log("Seeding projects & images...");
+  // Clean up legacy template projects if present
+  await prisma.project.deleteMany({
+    where: {
+      slug: {
+        in: [
+          "whispers-of-eternity",
+          "aura-of-youth-unsika",
+          "nisa-fathir-prewedding",
+          "navahamsa-celebration",
+          "nocturne-solitude",
+          "quiet-monologue",
+        ],
+      },
+    },
+  });
+
   for (const proj of data.projects || []) {
     const createdProj = await prisma.project.upsert({
-      where: { slug: proj.slug },
+      where: { id: proj.id },
       update: {
+        slug: proj.slug,
         title: proj.title,
         subtitle: proj.subtitle || "",
         category: proj.category,
@@ -172,6 +189,8 @@ async function main() {
         heroSubtitle: s.heroSubtitle || "",
         heroCtaText: s.heroCtaText || "Explore Portfolio",
         heroAutoplayInterval: s.heroAutoplayInterval || 6,
+        scatterHeadline: s.scatterHeadline || "The Scattered Archive",
+        scatterSubtitle: s.scatterSubtitle || "",
         bioShort: s.bioShort || "",
         bioLong: s.bioLong || "",
         philosophy: s.philosophy || "",
@@ -200,6 +219,8 @@ async function main() {
         heroSubtitle: s.heroSubtitle || "",
         heroCtaText: s.heroCtaText || "Explore Portfolio",
         heroAutoplayInterval: s.heroAutoplayInterval || 6,
+        scatterHeadline: s.scatterHeadline || "The Scattered Archive",
+        scatterSubtitle: s.scatterSubtitle || "",
         bioShort: s.bioShort || "",
         bioLong: s.bioLong || "",
         philosophy: s.philosophy || "",
@@ -246,6 +267,32 @@ async function main() {
             subtitle: slide.subtitle || "",
             ctaText: slide.ctaText || "Explore Portfolio",
             ctaLink: slide.ctaLink || "/portfolio",
+            order: i,
+          },
+        });
+      }
+    }
+
+    // 7. Seed ScatterItems
+    if (s.scatterItems && Array.isArray(s.scatterItems)) {
+      console.log("Seeding scatter items...");
+      for (let i = 0; i < s.scatterItems.length; i++) {
+        const item = s.scatterItems[i];
+        await prisma.scatterItem.upsert({
+          where: { id: item.id || `sc-${i + 1}` },
+          update: {
+            url: item.url,
+            title: item.title,
+            caption: item.caption || "",
+            category: item.category,
+            order: i,
+          },
+          create: {
+            id: item.id || `sc-${i + 1}`,
+            url: item.url,
+            title: item.title,
+            caption: item.caption || "",
+            category: item.category,
             order: i,
           },
         });

@@ -273,7 +273,7 @@ export default function AdminDashboardPage() {
     setEditingSlideIndex(null);
     setSlideForm({
       id: `slide-${Date.now()}`,
-      url: cloudinaryAssets[0]?.secure_url || "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795439568/eg9xqwr2kuvo6vubmuyx.jpg",
+      url: cloudinaryAssets[0]?.secure_url || "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882923/public/18web/c23gzecvtp3kggqq27ej.jpg",
       title: "",
       location: "Karawang, Indonesia",
       category: "Editorial",
@@ -432,7 +432,7 @@ export default function AdminDashboardPage() {
     setEditingScatterIndex(null);
     setScatterForm({
       id: `sc-${Date.now()}`,
-      url: cloudinaryAssets[0]?.secure_url || "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254640/18web/product-essence-botanique.jpg",
+      url: cloudinaryAssets[0]?.secure_url || "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882951/public/18web/vklgdi0floutwc7kdvbi.jpg",
       title: "",
       caption: "",
       category: "Editorial",
@@ -668,7 +668,7 @@ export default function AdminDashboardPage() {
       location: "Karawang Studio",
       client: "",
       featured: false,
-      coverImage: cloudinaryAssets[0]?.secure_url || "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795254629/18web/wedding-whispers-cover.jpg",
+      coverImage: cloudinaryAssets[0]?.secure_url || "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882923/public/18web/c23gzecvtp3kggqq27ej.jpg",
       description: "",
       story: "",
       tags: ["Delapanbelas", "Editorial"],

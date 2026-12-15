@@ -59,20 +59,20 @@ export default async function AboutPage() {
             <div className="lg:col-span-5 relative">
               <div className="relative aspect-[3/4] w-full overflow-hidden bg-neutral-900 shadow-2xl">
                 <Image
-                  src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=1200&auto=format&fit=crop"
-                  alt="Lead Photographer"
+                  src={settings.founderImage || "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882951/public/18web/vklgdi0floutwc7kdvbi.jpg"}
+                  alt={settings.founderName || "Delapan Belas Creative Team"}
                   fill
                   priority
                   sizes="(max-width: 1024px) 100vw, 40vw"
-                  className="object-cover object-top filter grayscale contrast-105"
+                  className="object-cover object-center contrast-105"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
                 <div className="absolute bottom-6 left-6 right-6 text-white">
                   <span className="text-[9px] uppercase tracking-[0.25em] font-mono text-white/70 block mb-1">
-                    Founder & Creative Director
+                    Creative Direction & Studio
                   </span>
                   <span className="font-serif text-2xl font-light">
-                    Rifal Rifdiansyah
+                    {settings.founderName || "Delapan Belas Creative Team"}
                   </span>
                 </div>
               </div>
@@ -94,7 +94,7 @@ export default async function AboutPage() {
                 <div className="space-y-4 text-sm sm:text-base text-noir-600 dark:text-noir-300 font-sans font-light leading-relaxed">
                   <p>{settings.bioLong}</p>
                   <p>
-                    Rooted in Karawang with projects spanning Indonesia, Tokyo, Paris, and beyond, we operate with a quiet, intentional footprint. We believe in unhurried pacing: allowing couples, subjects, and creators to breathe naturally, shedding self-consciousness until pure emotional truth remains.
+                    Rooted in Karawang with commissions spanning West Java, Jakarta, and across Indonesia, we operate with a quiet, intentional footprint. We believe in unhurried pacing: allowing couples, graduates, and teams to breathe naturally, shedding self-consciousness until pure emotional truth remains.
                   </p>
                 </div>
               </div>
