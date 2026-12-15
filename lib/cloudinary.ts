@@ -26,7 +26,7 @@ export async function getCloudinaryFolderAssets(folder: string = "public/18web")
     const result = await cloudinary.search
       .expression(`asset_folder:"${targetFolder}" OR asset_folder:"${legacyFolder}" OR folder:"${targetFolder}/*" OR folder:"${legacyFolder}/*"`)
       .sort_by("created_at", "desc")
-      .max_results(100)
+      .max_results(200)
       .execute();
 
     if (result && result.resources && result.resources.length > 0) {
@@ -80,23 +80,70 @@ export async function getCloudinaryFolderAssets(folder: string = "public/18web")
   }
 }
 
-export async function uploadToCloudinary(
-  fileBase64OrBuffer: string,
-  folder: string = "public/18web"
-): Promise<{ secure_url: string; public_id: string; asset_folder?: string }> {
+export function getCloudinaryUploadSignature(folder: string = "public/18web") {
   const targetFolder = folder.startsWith("public/") ? folder : `public/${folder}`;
-
-  const uploadResponse = await cloudinary.uploader.upload(fileBase64OrBuffer, {
+  const timestamp = Math.round(Date.now() / 1000);
+  const paramsToSign = {
+    timestamp,
     folder: targetFolder,
     asset_folder: targetFolder,
     use_filename: true,
     unique_filename: true,
-    resource_type: "auto",
-  });
+  };
+  const apiSecret = process.env.CLOUDINARY_API_SECRET || "MooW-V29rni3cxgEXdYMjyMxxyE";
+  const signature = cloudinary.utils.api_sign_request(paramsToSign, apiSecret);
+
+  return {
+    cloudName: process.env.CLOUDINARY_CLOUD_NAME || "dn4bhcsuh",
+    apiKey: process.env.CLOUDINARY_API_KEY || "185478211988285",
+    timestamp,
+    signature,
+    folder: targetFolder,
+    asset_folder: targetFolder,
+    use_filename: "true",
+    unique_filename: "true",
+  };
+}
+
+export async function uploadToCloudinary(
+  fileInput: string | Buffer,
+  folder: string = "public/18web"
+): Promise<{
+  secure_url: string;
+  public_id: string;
+  asset_folder?: string;
+  width?: number;
+  height?: number;
+  format?: string;
+  created_at?: string;
+}> {
+  const targetFolder = folder.startsWith("public/") ? folder : `public/${folder}`;
+  const options = {
+    folder: targetFolder,
+    asset_folder: targetFolder,
+    use_filename: true,
+    unique_filename: true,
+    resource_type: "image" as const,
+  };
+
+  const uploadResponse = Buffer.isBuffer(fileInput)
+    ? await new Promise<any>((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(options, (error, result) => {
+          if (error || !result) return reject(error || new Error("Cloudinary upload stream failed"));
+          resolve(result);
+        });
+        stream.end(fileInput);
+      })
+    : await cloudinary.uploader.upload(fileInput, options);
+
   return {
     secure_url: uploadResponse.secure_url,
     public_id: uploadResponse.public_id,
     asset_folder: uploadResponse.asset_folder,
+    width: uploadResponse.width,
+    height: uploadResponse.height,
+    format: uploadResponse.format,
+    created_at: uploadResponse.created_at,
   };
 }
 

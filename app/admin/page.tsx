@@ -43,7 +43,12 @@ import {
   Play,
   Pause,
   Sun,
-  Moon
+  Moon,
+  X,
+  Search,
+  AlertCircle,
+  Loader2,
+  Menu
 } from "lucide-react";
 import DelapanBelasLogo from "@/components/DelapanBelasLogo";
 import { Project, Service, Category, Inquiry, WebsiteSettings, GalleryImage, HeroSlide, ScatterItem } from "@/lib/types";
@@ -85,12 +90,27 @@ export default function AdminDashboardPage() {
   // Cloudinary assets state
   const [cloudinaryAssets, setCloudinaryAssets] = useState<CloudinaryAsset[]>([]);
   const [loadingCloudinary, setLoadingCloudinary] = useState(false);
-  const [uploadingToCloudinary, setUploadingToCloudinary] = useState(false);
+  const [uploadingTarget, setUploadingTarget] = useState<string | null>(null);
+  const [uploadStatusText, setUploadStatusText] = useState("");
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
+  // Toast feedback state
+  const [toast, setToast] = useState<{ type: "success" | "error"; message: string } | null>(null);
+  const showToast = (type: "success" | "error", message: string) => {
+    setToast({ type, message });
+  };
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 4500);
+    return () => clearTimeout(t);
+  }, [toast]);
 
   // Modal / Form state for Project editing & creation
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [isEditingProject, setIsEditingProject] = useState(false);
+  const [savingProject, setSavingProject] = useState(false);
   const [projectForm, setProjectForm] = useState<Partial<Project>>({
     title: "",
     subtitle: "",
@@ -106,9 +126,12 @@ export default function AdminDashboardPage() {
     images: [],
   });
 
-  // Media Picker Modal (to pick an asset from Cloudinary into project, gallery, or hero slide)
+  // Media Picker Modal (to pick an asset from Cloudinary into project, gallery, hero slide, scatter, or service)
   const [isMediaPickerOpen, setIsMediaPickerOpen] = useState(false);
-  const [mediaPickerTarget, setMediaPickerTarget] = useState<"projectCover" | "galleryAdd" | "aboutImage" | "heroSlide" | "scatterItem">("projectCover");
+  const [mediaPickerTarget, setMediaPickerTarget] = useState<
+    "projectCover" | "galleryAdd" | "aboutImage" | "heroSlide" | "scatterItem" | "serviceImage"
+  >("projectCover");
+  const [mediaPickerSearch, setMediaPickerSearch] = useState("");
 
   // Hero Slide Modal State
   const [slideModalOpen, setSlideModalOpen] = useState(false);
@@ -124,7 +147,6 @@ export default function AdminDashboardPage() {
     ctaText: "",
     ctaLink: "",
   });
-  const [uploadingSlideImg, setUploadingSlideImg] = useState(false);
 
   // Scatter Grid Modal State
   const [scatterModalOpen, setScatterModalOpen] = useState(false);
@@ -136,12 +158,43 @@ export default function AdminDashboardPage() {
     caption: "",
     category: "",
   });
-  const [uploadingScatterImg, setUploadingScatterImg] = useState(false);
+
+  // Service Edit Modal State
+  const [serviceModalOpen, setServiceModalOpen] = useState(false);
+  const [serviceForm, setServiceForm] = useState<Partial<Service>>({});
 
   // Photo URL adder for Gallery tab
   const [newPhotoUrl, setNewPhotoUrl] = useState("");
   const [newPhotoCaption, setNewPhotoCaption] = useState("");
   const [selectedGalleryProjectId, setSelectedGalleryProjectId] = useState<string>("");
+
+  // Global Escape key handler (closes only topmost modal) + body scroll lock
+  useEffect(() => {
+    const anyModalOpen =
+      isMediaPickerOpen || slideModalOpen || scatterModalOpen || isEditingProject || serviceModalOpen;
+    document.body.style.overflow = anyModalOpen ? "hidden" : "";
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (isMediaPickerOpen) {
+        setIsMediaPickerOpen(false);
+      } else if (slideModalOpen) {
+        setSlideModalOpen(false);
+      } else if (scatterModalOpen) {
+        setScatterModalOpen(false);
+      } else if (isEditingProject) {
+        setIsEditingProject(false);
+      } else if (serviceModalOpen) {
+        setServiceModalOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = "";
+    };
+  }, [isMediaPickerOpen, slideModalOpen, scatterModalOpen, isEditingProject, serviceModalOpen]);
 
   const fetchData = async () => {
     setLoading(true);
@@ -204,42 +257,193 @@ export default function AdminDashboardPage() {
     router.push("/admin/login");
   };
 
-  // Upload file directly to Cloudinary folder public/18web
-  const handleCloudinaryFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  // Optimize oversized (>9MB) image files in browser so they never hit Cloudinary 10MB limit
+  const prepareImageForUpload = async (file: File): Promise<File> => {
+    const MAX_BYTES = 9 * 1024 * 1024;
+    if (!file.type.startsWith("image/") || file.size <= MAX_BYTES) {
+      return file;
+    }
 
-    setUploadingToCloudinary(true);
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("folder", "public/18web");
-
-      const res = await fetch("/api/cloudinary", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!res.ok) {
-        if (res.status === 413) {
-          throw new Error("Ukuran file terlalu besar (HTTP 413 Request Entity Too Large). Batas upload Nginx di server perlu dinaikkan.");
+    return new Promise((resolve) => {
+      const img = new window.Image();
+      const objectUrl = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(objectUrl);
+        const MAX_DIM = 3840;
+        let { width, height } = img;
+        if (width > MAX_DIM || height > MAX_DIM) {
+          const ratio = Math.min(MAX_DIM / width, MAX_DIM / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
         }
-        const text = await res.text();
-        throw new Error(`Server status ${res.status}: ${text.slice(0, 80)}`);
+
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(file);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+
+        const tryEncode = (quality: number) => {
+          canvas.toBlob(
+            (blob) => {
+              if (!blob) {
+                resolve(file);
+                return;
+              }
+              if (blob.size > MAX_BYTES && quality > 0.72) {
+                tryEncode(quality - 0.08);
+                return;
+              }
+              const cleanName = file.name.replace(/\.[^.]+$/, "") + ".jpg";
+              resolve(new File([blob], cleanName, { type: "image/jpeg" }));
+            },
+            "image/jpeg",
+            quality
+          );
+        };
+        tryEncode(0.92);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        resolve(file);
+      };
+      img.src = objectUrl;
+    });
+  };
+
+  // Upload directly to Cloudinary via signed upload (bypasses Nginx 413), with server proxy fallback
+  const uploadSingleFile = async (file: File): Promise<CloudinaryAsset> => {
+    const readyFile = await prepareImageForUpload(file);
+
+    try {
+      const signRes = await fetch("/api/cloudinary?action=sign&folder=public/18web");
+      if (signRes.ok) {
+        const signJson = await signRes.json();
+        if (signJson.success && signJson.data) {
+          const s = signJson.data;
+          const fd = new FormData();
+          fd.append("file", readyFile);
+          fd.append("api_key", s.apiKey);
+          fd.append("timestamp", String(s.timestamp));
+          fd.append("signature", s.signature);
+          fd.append("folder", s.folder);
+          fd.append("asset_folder", s.asset_folder);
+          fd.append("use_filename", s.use_filename);
+          fd.append("unique_filename", s.unique_filename);
+
+          const cloudRes = await fetch(`https://api.cloudinary.com/v1_1/${s.cloudName}/image/upload`, {
+            method: "POST",
+            body: fd,
+          });
+          if (cloudRes.ok) {
+            const cData = await cloudRes.json();
+            return {
+              public_id: cData.public_id,
+              secure_url: cData.secure_url,
+              format: cData.format || "jpg",
+              width: cData.width || 0,
+              height: cData.height || 0,
+              created_at: cData.created_at || new Date().toISOString(),
+            };
+          }
+        }
+      }
+    } catch {
+      // Fallback to Next.js API route
+    }
+
+    const formData = new FormData();
+    formData.append("file", readyFile);
+    formData.append("folder", "public/18web");
+
+    const res = await fetch("/api/cloudinary", {
+      method: "POST",
+      body: formData,
+    });
+
+    if (!res.ok) {
+      if (res.status === 413) {
+        throw new Error("File terlalu besar untuk server proxy (HTTP 413).");
+      }
+      const text = await res.text();
+      throw new Error(`Upload gagal (${res.status}): ${text.slice(0, 80)}`);
+    }
+
+    const data = await res.json();
+    if (!data.success || !data.data?.secure_url) {
+      throw new Error(data.error || "Upload failed");
+    }
+    return {
+      public_id: data.data.public_id,
+      secure_url: data.data.secure_url,
+      format: data.data.format || "jpg",
+      width: data.data.width || 0,
+      height: data.data.height || 0,
+      created_at: data.data.created_at || new Date().toISOString(),
+    };
+  };
+
+  const handleTargetFileUpload = async (
+    target:
+      | "cloudinary"
+      | "heroSlide"
+      | "scatterItem"
+      | "projectCover"
+      | "galleryAdd"
+      | "aboutImage"
+      | "mediaPicker",
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    setUploadingTarget(target);
+    try {
+      const uploaded: CloudinaryAsset[] = [];
+      for (let i = 0; i < files.length; i++) {
+        setUploadStatusText(
+          files.length > 1 ? `Uploading ${i + 1} / ${files.length}...` : "Uploading photo..."
+        );
+        const asset = await uploadSingleFile(files[i]);
+        uploaded.push(asset);
       }
 
-      const data = await res.json();
+      if (uploaded.length > 0) {
+        setCloudinaryAssets((prev) => {
+          const existingIds = new Set(uploaded.map((u) => u.public_id));
+          return [...uploaded, ...prev.filter((p) => !existingIds.has(p.public_id))];
+        });
 
-      if (data.success) {
-        alert("Photo uploaded successfully to Cloudinary folder public/18web!");
+        const primaryUrl = uploaded[0].secure_url;
+        if (target === "heroSlide") {
+          setSlideForm((prev) => ({ ...prev, url: primaryUrl }));
+        } else if (target === "scatterItem") {
+          setScatterForm((prev) => ({ ...prev, url: primaryUrl }));
+        } else if (target === "projectCover") {
+          setProjectForm((prev) => ({ ...prev, coverImage: primaryUrl }));
+        } else if (target === "galleryAdd") {
+          setNewPhotoUrl(primaryUrl);
+        } else if (target === "aboutImage") {
+          setSettings((prev) => (prev ? { ...prev, founderImage: primaryUrl } : prev));
+        }
+
+        showToast(
+          "success",
+          uploaded.length > 1
+            ? `${uploaded.length} foto berhasil diupload ke public/18web!`
+            : "Foto berhasil diupload ke Cloudinary public/18web!"
+        );
         fetchCloudinaryAssets();
-      } else {
-        alert("Upload error: " + (data.error || "Unknown"));
       }
     } catch (err) {
-      alert("Upload failed: " + (err as Error).message);
+      showToast("error", (err as Error).message);
     } finally {
-      setUploadingToCloudinary(false);
+      setUploadingTarget(null);
+      setUploadStatusText("");
       e.target.value = "";
     }
   };
@@ -247,6 +451,7 @@ export default function AdminDashboardPage() {
   const handleCopyUrl = (url: string) => {
     navigator.clipboard.writeText(url);
     setCopiedUrl(url);
+    showToast("success", "URL Cloudinary berhasil disalin.");
     setTimeout(() => setCopiedUrl(null), 2000);
   };
 
@@ -257,13 +462,13 @@ export default function AdminDashboardPage() {
     } else if (mediaPickerTarget === "galleryAdd") {
       setNewPhotoUrl(url);
     } else if (mediaPickerTarget === "aboutImage") {
-      if (settings) {
-        setSettings({ ...settings, founderImage: url });
-      }
+      setSettings((prev) => (prev ? { ...prev, founderImage: url } : prev));
     } else if (mediaPickerTarget === "heroSlide") {
       setSlideForm((prev) => ({ ...prev, url }));
     } else if (mediaPickerTarget === "scatterItem") {
       setScatterForm((prev) => ({ ...prev, url }));
+    } else if (mediaPickerTarget === "serviceImage") {
+      setServiceForm((prev) => ({ ...prev, image: url }));
     }
     setIsMediaPickerOpen(false);
   };
@@ -296,7 +501,7 @@ export default function AdminDashboardPage() {
     e.preventDefault();
     if (!settings) return;
     if (!slideForm.url.trim()) {
-      alert("Please provide an image URL for the slide.");
+      showToast("error", "URL foto slide wajib diisi.");
       return;
     }
 
@@ -324,11 +529,14 @@ export default function AdminDashboardPage() {
         body: JSON.stringify(updatedSettings),
       });
       const data = await res.json();
-      if (data.success) {
+      if (res.ok && data.success) {
         setSettings(data.data);
+        showToast("success", "Hero slide berhasil disimpan.");
+      } else {
+        showToast("error", data.error || "Gagal menyimpan hero slide.");
       }
     } catch (err) {
-      console.error("Failed to auto-save slide:", err);
+      showToast("error", "Gagal menyimpan slide: " + (err as Error).message);
     }
   };
 
@@ -350,11 +558,14 @@ export default function AdminDashboardPage() {
         body: JSON.stringify(updatedSettings),
       });
       const data = await res.json();
-      if (data.success) {
+      if (res.ok && data.success) {
         setSettings(data.data);
+        showToast("success", "Hero slide dihapus.");
+      } else {
+        showToast("error", data.error || "Gagal menghapus hero slide.");
       }
     } catch (err) {
-      console.error("Failed to auto-save slide deletion:", err);
+      showToast("error", "Gagal menghapus slide: " + (err as Error).message);
     }
   };
 
@@ -381,49 +592,14 @@ export default function AdminDashboardPage() {
         body: JSON.stringify(updatedSettings),
       });
       const data = await res.json();
-      if (data.success) {
+      if (res.ok && data.success) {
         setSettings(data.data);
-      }
-    } catch (err) {
-      console.error("Failed to auto-save slide reorder:", err);
-    }
-  };
-
-  const handleSlideImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setUploadingSlideImg(true);
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("folder", "public/18web");
-
-      const res = await fetch("/api/cloudinary", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!res.ok) {
-        if (res.status === 413) {
-          throw new Error("Ukuran file terlalu besar (HTTP 413 Request Entity Too Large). Batas upload Nginx di server perlu dinaikkan.");
-        }
-        const text = await res.text();
-        throw new Error(`Server status ${res.status}: ${text.slice(0, 80)}`);
-      }
-
-      const data = await res.json();
-
-      if (data.success && data.data?.secure_url) {
-        setSlideForm((prev) => ({ ...prev, url: data.data.secure_url }));
-        fetchCloudinaryAssets();
+        showToast("success", "Urutan hero slide diperbarui.");
       } else {
-        alert("Upload error: " + (data.error || "Unknown"));
+        showToast("error", data.error || "Gagal mengubah urutan slide.");
       }
     } catch (err) {
-      alert("Upload failed: " + (err as Error).message);
-    } finally {
-      setUploadingSlideImg(false);
+      showToast("error", "Gagal mengubah urutan slide: " + (err as Error).message);
     }
   };
 
@@ -451,7 +627,7 @@ export default function AdminDashboardPage() {
     e.preventDefault();
     if (!settings) return;
     if (!scatterForm.url.trim()) {
-      alert("Please provide an image URL for the canvas photograph.");
+      showToast("error", "URL foto canvas wajib diisi.");
       return;
     }
 
@@ -479,11 +655,14 @@ export default function AdminDashboardPage() {
         body: JSON.stringify(updatedSettings),
       });
       const data = await res.json();
-      if (data.success) {
+      if (res.ok && data.success) {
         setSettings(data.data);
+        showToast("success", "Foto Scattered Archive berhasil disimpan.");
+      } else {
+        showToast("error", data.error || "Gagal menyimpan foto canvas.");
       }
     } catch (err) {
-      console.error("Failed to auto-save scatter photo:", err);
+      showToast("error", "Gagal menyimpan foto canvas: " + (err as Error).message);
     }
   };
 
@@ -505,11 +684,14 @@ export default function AdminDashboardPage() {
         body: JSON.stringify(updatedSettings),
       });
       const data = await res.json();
-      if (data.success) {
+      if (res.ok && data.success) {
         setSettings(data.data);
+        showToast("success", "Foto dihapus dari Scattered Archive.");
+      } else {
+        showToast("error", data.error || "Gagal menghapus foto canvas.");
       }
     } catch (err) {
-      console.error("Failed to auto-save scatter photo deletion:", err);
+      showToast("error", "Gagal menghapus foto canvas: " + (err as Error).message);
     }
   };
 
@@ -536,49 +718,41 @@ export default function AdminDashboardPage() {
         body: JSON.stringify(updatedSettings),
       });
       const data = await res.json();
-      if (data.success) {
+      if (res.ok && data.success) {
         setSettings(data.data);
+        showToast("success", "Posisi slot Scattered Archive diperbarui.");
+      } else {
+        showToast("error", data.error || "Gagal mengubah posisi slot.");
       }
     } catch (err) {
-      console.error("Failed to auto-save scatter photo reorder:", err);
+      showToast("error", "Gagal mengubah urutan canvas: " + (err as Error).message);
     }
   };
 
-  const handleScatterImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const openEditServiceModal = (srv: Service) => {
+    setServiceForm({ ...srv });
+    setServiceModalOpen(true);
+  };
 
-    setUploadingScatterImg(true);
+  const handleSaveServiceModal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!serviceForm.id) return;
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("folder", "public/18web");
-
-      const res = await fetch("/api/cloudinary", {
-        method: "POST",
-        body: formData,
+      const res = await fetch("/api/services", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(serviceForm),
       });
-
-      if (!res.ok) {
-        if (res.status === 413) {
-          throw new Error("Ukuran file terlalu besar (HTTP 413 Request Entity Too Large). Batas upload Nginx di server perlu dinaikkan.");
-        }
-        const text = await res.text();
-        throw new Error(`Server status ${res.status}: ${text.slice(0, 80)}`);
-      }
-
       const data = await res.json();
-
-      if (data.success && data.data?.secure_url) {
-        setScatterForm((prev) => ({ ...prev, url: data.data.secure_url }));
-        fetchCloudinaryAssets();
+      if (res.ok && data.success) {
+        setServiceModalOpen(false);
+        showToast("success", "Paket layanan berhasil diperbarui.");
+        fetchData();
       } else {
-        alert("Upload error: " + (data.error || "Unknown"));
+        showToast("error", data.error || "Gagal memperbarui layanan.");
       }
     } catch (err) {
-      alert("Upload failed: " + (err as Error).message);
-    } finally {
-      setUploadingScatterImg(false);
+      showToast("error", "Error updating service: " + (err as Error).message);
     }
   };
 
@@ -593,8 +767,8 @@ export default function AdminDashboardPage() {
         body: JSON.stringify(settings),
       });
       const data = await res.json();
-      if (data.success) {
-        alert("Page contents & settings saved successfully!");
+      if (res.ok && data.success) {
+        showToast("success", "Pengaturan halaman berhasil disimpan!");
         setSettings(data.data);
         if (data.data.defaultTheme) {
           if (data.data.defaultTheme === "dark") {
@@ -606,44 +780,50 @@ export default function AdminDashboardPage() {
             localStorage.setItem("delapanbelas-theme", data.data.defaultTheme);
           } catch {}
         }
+      } else {
+        showToast("error", data.error || "Gagal menyimpan pengaturan.");
       }
     } catch (err) {
-      alert("Error saving: " + (err as Error).message);
+      showToast("error", "Error saving: " + (err as Error).message);
     }
   };
 
   // Project CRUD operations
   const handleSaveProject = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!projectForm.title?.trim() || !projectForm.coverImage?.trim()) {
+      showToast("error", "Judul Project dan Cover Image URL wajib diisi.");
+      return;
+    }
+
+    setSavingProject(true);
     try {
-      if (selectedProject) {
-        const res = await fetch(`/api/projects/${selectedProject.slug || selectedProject.id}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(projectForm),
-        });
-        const data = await res.json();
-        if (data.success) {
-          alert("Project updated successfully!");
-          setIsEditingProject(false);
-          setSelectedProject(null);
-          fetchData();
-        }
+      const url = selectedProject
+        ? `/api/projects/${selectedProject.slug || selectedProject.id}`
+        : "/api/projects";
+      const method = selectedProject ? "PUT" : "POST";
+
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(projectForm),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        showToast(
+          "success",
+          selectedProject ? "Project berhasil diperbarui!" : "Project baru berhasil dibuat!"
+        );
+        setIsEditingProject(false);
+        setSelectedProject(null);
+        fetchData();
       } else {
-        const res = await fetch("/api/projects", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(projectForm),
-        });
-        const data = await res.json();
-        if (data.success) {
-          alert("Project created successfully!");
-          setIsEditingProject(false);
-          fetchData();
-        }
+        showToast("error", data.error || "Gagal menyimpan project.");
       }
     } catch (err) {
-      alert("Error saving project: " + (err as Error).message);
+      showToast("error", "Error saving project: " + (err as Error).message);
+    } finally {
+      setSavingProject(false);
     }
   };
 
@@ -652,9 +832,14 @@ export default function AdminDashboardPage() {
     try {
       const res = await fetch(`/api/projects/${idOrSlug}`, { method: "DELETE" });
       const data = await res.json();
-      if (data.success) fetchData();
+      if (res.ok && data.success) {
+        showToast("success", "Project dihapus.");
+        fetchData();
+      } else {
+        showToast("error", data.error || "Gagal menghapus project.");
+      }
     } catch (err) {
-      alert("Error deleting: " + (err as Error).message);
+      showToast("error", "Error deleting: " + (err as Error).message);
     }
   };
 
@@ -714,7 +899,10 @@ export default function AdminDashboardPage() {
 
   // Gallery Management: Add photo to project
   const handleAddPhotoToProject = async () => {
-    if (!selectedGalleryProjectId || !newPhotoUrl.trim()) return;
+    if (!selectedGalleryProjectId || !newPhotoUrl.trim()) {
+      showToast("error", "Masukkan URL atau pilih foto dari Cloudinary terlebih dahulu.");
+      return;
+    }
     const target = projects.find((p) => p.id === selectedGalleryProjectId);
     if (!target) return;
 
@@ -726,38 +914,67 @@ export default function AdminDashboardPage() {
     };
 
     const updatedImages = [...(target.images || []), newImg];
-    await fetch(`/api/projects/${target.slug || target.id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ images: updatedImages }),
-    });
-
-    setNewPhotoUrl("");
-    setNewPhotoCaption("");
-    fetchData();
+    try {
+      const res = await fetch(`/api/projects/${target.slug || target.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ images: updatedImages }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setNewPhotoUrl("");
+        setNewPhotoCaption("");
+        showToast("success", "Foto berhasil ditambahkan ke galeri project!");
+        fetchData();
+      } else {
+        showToast("error", data.error || "Gagal menambah foto ke project.");
+      }
+    } catch (err) {
+      showToast("error", "Gagal menambah foto: " + (err as Error).message);
+    }
   };
 
   const handleRemovePhotoFromProject = async (projectId: string, photoId: string) => {
     const target = projects.find((p) => p.id === projectId);
     if (!target) return;
     const updated = target.images.filter((img) => img.id !== photoId);
-    await fetch(`/api/projects/${target.slug || target.id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ images: updated }),
-    });
-    fetchData();
+    try {
+      const res = await fetch(`/api/projects/${target.slug || target.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ images: updated }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        showToast("success", "Foto dihapus dari galeri project.");
+        fetchData();
+      } else {
+        showToast("error", data.error || "Gagal menghapus foto.");
+      }
+    } catch (err) {
+      showToast("error", "Gagal menghapus foto: " + (err as Error).message);
+    }
   };
 
   const handleSetCoverPhoto = async (projectId: string, imageUrl: string) => {
     const target = projects.find((p) => p.id === projectId);
     if (!target) return;
-    await fetch(`/api/projects/${target.slug || target.id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ coverImage: imageUrl }),
-    });
-    fetchData();
+    try {
+      const res = await fetch(`/api/projects/${target.slug || target.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ coverImage: imageUrl }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        showToast("success", "Cover project berhasil diperbarui!");
+        fetchData();
+      } else {
+        showToast("error", data.error || "Gagal memperbarui cover.");
+      }
+    } catch (err) {
+      showToast("error", "Gagal memperbarui cover: " + (err as Error).message);
+    }
   };
 
   const handleMovePhoto = async (projectId: string, index: number, direction: "up" | "down") => {
@@ -770,12 +987,22 @@ export default function AdminDashboardPage() {
     images[index] = images[targetIndex];
     images[targetIndex] = temp;
 
-    await fetch(`/api/projects/${target.slug || target.id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ images }),
-    });
-    fetchData();
+    try {
+      const res = await fetch(`/api/projects/${target.slug || target.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ images }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        showToast("success", "Urutan foto diperbarui.");
+        fetchData();
+      } else {
+        showToast("error", data.error || "Gagal memindahkan foto.");
+      }
+    } catch (err) {
+      showToast("error", "Gagal memindahkan foto: " + (err as Error).message);
+    }
   };
 
   const totalPhotosCount = projects.reduce(
@@ -795,12 +1022,38 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-[#F7F6F2] dark:bg-noir-950 text-noir-900 dark:text-offwhite font-sans transition-colors duration-300">
+      {/* Floating Toast Notification */}
+      {toast && (
+        <div
+          className={`fixed bottom-5 right-5 z-[80] max-w-md px-4 py-3 shadow-2xl border flex items-center gap-3 text-xs font-sans transition-all ${
+            toast.type === "success"
+              ? "bg-forest text-white border-forest-light"
+              : "bg-red-600 text-white border-red-400"
+          }`}
+        >
+          {toast.type === "success" ? (
+            <CheckCircle2 size={16} className="flex-shrink-0" />
+          ) : (
+            <AlertCircle size={16} className="flex-shrink-0" />
+          )}
+          <span className="flex-1 leading-relaxed">{toast.message}</span>
+          <button
+            type="button"
+            onClick={() => setToast(null)}
+            className="p-1 opacity-75 hover:opacity-100"
+            aria-label="Dismiss notification"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
+
       {/* Sidebar Navigation */}
-      <aside className="w-full md:w-64 border-b md:border-b-0 md:border-r border-black/10 dark:border-white/10 bg-white dark:bg-noir-900 flex flex-col justify-between p-6">
+      <aside className="w-full md:w-64 border-b md:border-b-0 md:border-r border-black/10 dark:border-white/10 bg-white dark:bg-noir-900 flex flex-col justify-between p-4 md:p-6 md:sticky md:top-0 md:h-screen md:overflow-y-auto">
         <div>
           {/* Delapan Belas Logo & Portal */}
-          <div className="pb-6 mb-6 border-b border-black/10 dark:border-white/10">
-            <div className="flex items-center justify-between mb-2">
+          <div className="pb-4 md:pb-6 md:mb-6 md:border-b border-black/10 dark:border-white/10">
+            <div className="flex items-center justify-between gap-2">
               <DelapanBelasLogo size="sm" />
               <div className="flex items-center gap-1">
                 <button
@@ -826,15 +1079,23 @@ export default function AdminDashboardPage() {
                 >
                   <ExternalLink size={15} />
                 </Link>
+                <button
+                  type="button"
+                  onClick={() => setMobileSidebarOpen((v) => !v)}
+                  className="md:hidden p-1.5 rounded border border-black/10 dark:border-white/10 text-noir-700 dark:text-offwhite"
+                  aria-label="Toggle Admin Menu"
+                >
+                  {mobileSidebarOpen ? <X size={16} /> : <Menu size={16} />}
+                </button>
               </div>
             </div>
-            <span className="text-[9px] uppercase tracking-[0.25em] font-mono text-forest">
+            <span className="hidden md:block text-[9px] uppercase tracking-[0.25em] font-mono text-forest mt-2">
               Studio Content Manager
             </span>
           </div>
 
           {/* Navigation Tabs */}
-          <nav className="space-y-1">
+          <nav className={`${mobileSidebarOpen ? "block mt-4 pt-4 border-t border-black/10 dark:border-white/10" : "hidden"} md:block space-y-1`}>
             {[
               { id: "overview", label: "Overview", icon: LayoutDashboard },
               { id: "cloudinary", label: "Cloudinary 18web", icon: Cloud, badge: cloudinaryAssets.length },
@@ -852,7 +1113,10 @@ export default function AdminDashboardPage() {
               return (
                 <button
                   key={tab.id}
-                  onClick={() => setActiveTab(tab.id as typeof activeTab)}
+                  onClick={() => {
+                    setActiveTab(tab.id as typeof activeTab);
+                    setMobileSidebarOpen(false);
+                  }}
                   className={`w-full flex items-center justify-between px-3 py-2.5 text-xs font-sans uppercase tracking-[0.15em] transition-all rounded-sm ${
                     isActive
                       ? "bg-noir-900 text-offwhite dark:bg-offwhite dark:text-noir-900 font-medium shadow-sm"
@@ -871,11 +1135,21 @@ export default function AdminDashboardPage() {
                 </button>
               );
             })}
+
+            <div className="md:hidden pt-3 mt-3 border-t border-black/10 dark:border-white/10">
+              <button
+                onClick={handleLogout}
+                className="w-full flex items-center gap-2.5 px-3 py-2 text-xs uppercase tracking-widest text-red-600 dark:text-red-400 hover:bg-red-500/10 transition-colors"
+              >
+                <LogOut size={15} />
+                <span>Sign Out</span>
+              </button>
+            </div>
           </nav>
         </div>
 
         {/* Footer Logout */}
-        <div className="pt-6 border-t border-black/10 dark:border-white/10">
+        <div className="hidden md:block pt-6 border-t border-black/10 dark:border-white/10">
           <button
             onClick={handleLogout}
             className="w-full flex items-center gap-2.5 px-3 py-2 text-xs uppercase tracking-widest text-red-600 dark:text-red-400 hover:bg-red-500/10 transition-colors"
@@ -887,7 +1161,7 @@ export default function AdminDashboardPage() {
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 p-6 md:p-12 overflow-y-auto">
+      <main className="flex-1 p-4 sm:p-6 md:p-10 lg:p-12 overflow-y-auto">
         {/* 1. OVERVIEW TAB */}
         {activeTab === "overview" && (
           <div className="space-y-10 max-w-6xl">
@@ -1039,15 +1313,16 @@ export default function AdminDashboardPage() {
                   <span>Sync</span>
                 </button>
 
-                <label className="cursor-pointer inline-flex items-center gap-2 py-2.5 px-5 bg-forest text-white text-xs uppercase tracking-[0.2em] font-medium hover:bg-forest-light transition-colors">
-                  <Upload size={14} />
-                  <span>{uploadingToCloudinary ? "Uploading to public/18web..." : "Upload New Photo"}</span>
+                <label className={`cursor-pointer inline-flex items-center gap-2 py-2.5 px-5 bg-forest text-white text-xs uppercase tracking-[0.2em] font-medium hover:bg-forest-light transition-colors ${uploadingTarget === "cloudinary" ? "opacity-75 pointer-events-none" : ""}`}>
+                  {uploadingTarget === "cloudinary" ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
+                  <span>{uploadingTarget === "cloudinary" ? (uploadStatusText || "Uploading...") : "Upload Photo(s)"}</span>
                   <input
                     type="file"
                     accept="image/*"
-                    onChange={handleCloudinaryFileUpload}
+                    multiple
+                    onChange={(e) => handleTargetFileUpload("cloudinary", e)}
                     className="hidden"
-                    disabled={uploadingToCloudinary}
+                    disabled={uploadingTarget !== null}
                   />
                 </label>
               </div>
@@ -1083,7 +1358,7 @@ export default function AdminDashboardPage() {
                         />
                       </div>
                       <span className="text-[10px] font-mono text-noir-400 block truncate" title={asset.public_id}>
-                        {asset.public_id.replace("18web/", "")}
+                        {asset.public_id.replace(/^(public\/)?18web\//, "")}
                       </span>
                       <span className="text-[9px] font-mono text-forest">
                         {asset.width} × {asset.height} px • {asset.format.toUpperCase()}
@@ -1667,21 +1942,34 @@ export default function AdminDashboardPage() {
                 </div>
 
                 <div>
-                  <div className="flex items-center justify-between mb-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                     <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block">
                       Director Profile Image URL (From Cloudinary 18web)
                     </label>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMediaPickerTarget("aboutImage");
-                        setIsMediaPickerOpen(true);
-                      }}
-                      className="text-[10px] font-mono uppercase text-forest hover:underline flex items-center gap-1"
-                    >
-                      <Cloud size={12} />
-                      <span>Pick from Cloudinary 18web</span>
-                    </button>
+                    <div className="flex items-center gap-3">
+                      <label className="cursor-pointer text-[10px] font-mono uppercase text-noir-500 hover:text-forest flex items-center gap-1">
+                        <Upload size={12} />
+                        <span>{uploadingTarget === "aboutImage" ? "Uploading..." : "Upload Photo"}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handleTargetFileUpload("aboutImage", e)}
+                          className="hidden"
+                          disabled={uploadingTarget !== null}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMediaPickerTarget("aboutImage");
+                          setIsMediaPickerOpen(true);
+                        }}
+                        className="text-[10px] font-mono uppercase text-forest hover:underline flex items-center gap-1"
+                      >
+                        <Cloud size={12} />
+                        <span>Pick from Cloudinary 18web</span>
+                      </button>
+                    </div>
                   </div>
                   <input
                     type="url"
@@ -1915,21 +2203,34 @@ export default function AdminDashboardPage() {
 
             {selectedGalleryProject && (
               <div className="p-6 bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 space-y-4">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[10px] uppercase tracking-[0.2em] font-mono text-forest block">
                     Add New Photo to &ldquo;{selectedGalleryProject.title}&rdquo;
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMediaPickerTarget("galleryAdd");
-                      setIsMediaPickerOpen(true);
-                    }}
-                    className="text-[10px] font-mono uppercase text-forest hover:underline flex items-center gap-1"
-                  >
-                    <Cloud size={12} />
-                    <span>Pick from Cloudinary 18web ({cloudinaryAssets.length})</span>
-                  </button>
+                  <div className="flex items-center gap-4">
+                    <label className="cursor-pointer text-[10px] font-mono uppercase text-noir-500 hover:text-forest flex items-center gap-1">
+                      <Upload size={12} />
+                      <span>{uploadingTarget === "galleryAdd" ? "Uploading..." : "Upload from Computer"}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => handleTargetFileUpload("galleryAdd", e)}
+                        className="hidden"
+                        disabled={uploadingTarget !== null}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMediaPickerTarget("galleryAdd");
+                        setIsMediaPickerOpen(true);
+                      }}
+                      className="text-[10px] font-mono uppercase text-forest hover:underline flex items-center gap-1"
+                    >
+                      <Cloud size={12} />
+                      <span>Pick from Cloudinary 18web ({cloudinaryAssets.length})</span>
+                    </button>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
@@ -2065,14 +2366,24 @@ export default function AdminDashboardPage() {
                     <Image src={srv.image} alt={srv.name} fill className="object-cover" />
                   </div>
 
-                  <div className="flex-1 space-y-2">
-                    <div className="flex items-baseline justify-between">
+                  <div className="flex-1 space-y-2 w-full">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <h3 className="font-serif text-2xl text-noir-900 dark:text-offwhite">
                         {srv.name}
                       </h3>
-                      <span className="font-mono text-sm text-forest font-semibold">
-                        {srv.price}
-                      </span>
+                      <div className="flex items-center gap-3">
+                        <span className="font-mono text-sm text-forest font-semibold">
+                          {srv.price}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => openEditServiceModal(srv)}
+                          className="px-2.5 py-1 border border-black/10 dark:border-white/10 text-[10px] font-mono uppercase flex items-center gap-1 hover:border-forest hover:text-forest rounded transition-colors"
+                        >
+                          <Edit size={11} />
+                          <span>Edit</span>
+                        </button>
+                      </div>
                     </div>
                     <p className="text-xs font-mono text-noir-400 uppercase tracking-wider">
                       {srv.tagline}
@@ -2448,13 +2759,19 @@ export default function AdminDashboardPage() {
 
       {/* Project Create / Edit Modal */}
       {isEditingProject && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsEditingProject(false);
+          }}
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+        >
           <div className="bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 max-w-2xl w-full p-6 sm:p-8 space-y-6 max-h-[90vh] overflow-y-auto shadow-2xl">
             <div className="flex items-center justify-between pb-4 border-b border-black/10 dark:border-white/10">
               <h2 className="font-serif text-2xl text-noir-900 dark:text-offwhite">
                 {selectedProject ? `Edit: ${selectedProject.title}` : "New Portfolio Project"}
               </h2>
               <button
+                type="button"
                 onClick={() => setIsEditingProject(false)}
                 className="text-noir-400 hover:text-noir-900 dark:hover:text-white text-xs font-mono uppercase"
               >
@@ -2546,22 +2863,46 @@ export default function AdminDashboardPage() {
               </div>
 
               <div>
-                <div className="flex items-center justify-between mb-1">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                   <label className="text-[10px] uppercase font-mono text-noir-400 block">
                     Cover Image URL (Cloudinary 18web) *
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMediaPickerTarget("projectCover");
-                      setIsMediaPickerOpen(true);
-                    }}
-                    className="text-[10px] font-mono uppercase text-forest hover:underline flex items-center gap-1"
-                  >
-                    <Cloud size={12} />
-                    <span>Pick from Cloudinary 18web</span>
-                  </button>
+                  <div className="flex items-center gap-3">
+                    <label className="cursor-pointer text-[10px] font-mono uppercase text-noir-500 hover:text-forest flex items-center gap-1">
+                      <Upload size={12} />
+                      <span>{uploadingTarget === "projectCover" ? "Uploading..." : "Upload Photo"}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => handleTargetFileUpload("projectCover", e)}
+                        className="hidden"
+                        disabled={uploadingTarget !== null}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMediaPickerTarget("projectCover");
+                        setIsMediaPickerOpen(true);
+                      }}
+                      className="text-[10px] font-mono uppercase text-forest hover:underline flex items-center gap-1"
+                    >
+                      <Cloud size={12} />
+                      <span>Pick from Cloudinary 18web</span>
+                    </button>
+                  </div>
                 </div>
+                {projectForm.coverImage && (
+                  <div className="relative aspect-[16/9] max-h-40 w-full mb-2 bg-neutral-900 overflow-hidden border border-black/10 dark:border-white/10">
+                    <Image
+                      src={projectForm.coverImage}
+                      alt="Cover preview"
+                      fill
+                      sizes="400px"
+                      className="object-cover"
+                    />
+                  </div>
+                )}
                 <input
                   type="url"
                   required
@@ -2607,9 +2948,10 @@ export default function AdminDashboardPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-6 py-2.5 bg-noir-900 text-offwhite dark:bg-offwhite dark:text-noir-900 text-xs uppercase tracking-widest font-mono hover:bg-forest hover:text-white transition-colors"
+                  disabled={savingProject}
+                  className="px-6 py-2.5 bg-noir-900 text-offwhite dark:bg-offwhite dark:text-noir-900 text-xs uppercase tracking-widest font-mono hover:bg-forest hover:text-white transition-colors disabled:opacity-60"
                 >
-                  Save Project
+                  {savingProject ? "Saving..." : "Save Project"}
                 </button>
               </div>
             </form>
@@ -2617,61 +2959,14 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      {/* Cloudinary Media Picker Modal */}
-      {isMediaPickerOpen && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
-          <div className="bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 max-w-4xl w-full p-6 sm:p-8 space-y-6 max-h-[85vh] overflow-y-auto shadow-2xl">
-            <div className="flex items-center justify-between pb-4 border-b border-black/10 dark:border-white/10">
-              <div className="flex items-center gap-2 text-forest">
-                <Cloud size={18} />
-                <h3 className="font-serif text-xl text-noir-900 dark:text-offwhite">
-                  Pick from Cloudinary &ldquo;18web&rdquo; Folder
-                </h3>
-              </div>
-              <button
-                onClick={() => setIsMediaPickerOpen(false)}
-                className="text-noir-400 hover:text-noir-900 dark:hover:text-white text-xs font-mono uppercase"
-              >
-                Close (Esc)
-              </button>
-            </div>
-
-            <p className="text-xs text-noir-500 font-sans">
-              Click any photo from your Cloudinary folder <strong className="text-forest">public/18web</strong> to select it.
-            </p>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-              {cloudinaryAssets.map((asset) => (
-                <div
-                  key={asset.public_id}
-                  onClick={() => handleSelectCloudinaryAsset(asset.secure_url)}
-                  className="group cursor-pointer border border-black/10 dark:border-white/10 p-2 hover:border-forest transition-all bg-offwhite-alt dark:bg-noir-950 flex flex-col justify-between"
-                >
-                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-900 mb-2">
-                    <Image
-                      src={asset.secure_url}
-                      alt={asset.public_id}
-                      fill
-                      sizes="200px"
-                      className="object-cover group-hover:scale-105 transition-transform"
-                    />
-                  </div>
-                  <span className="text-[9px] font-mono text-noir-500 truncate block">
-                    {asset.public_id.replace("18web/", "")}
-                  </span>
-                  <button className="mt-2 w-full py-1 bg-noir-900 text-white dark:bg-white dark:text-black text-[9px] font-mono uppercase opacity-0 group-hover:opacity-100 transition-opacity">
-                    Select This
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Hero Slide Add / Edit Modal */}
       {slideModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSlideModalOpen(false);
+          }}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+        >
           <div className="bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 max-w-2xl w-full p-6 sm:p-8 space-y-6 max-h-[90vh] overflow-y-auto shadow-2xl">
             <div className="flex items-center justify-between pb-4 border-b border-black/10 dark:border-white/10">
               <div className="flex items-center gap-2 text-forest">
@@ -2731,14 +3026,14 @@ export default function AdminDashboardPage() {
 
                 <div className="flex items-center gap-3">
                   <label className="cursor-pointer inline-flex items-center gap-1.5 text-[11px] font-mono text-noir-500 hover:text-forest">
-                    <Upload size={12} />
-                    <span>{uploadingSlideImg ? "Uploading photo..." : "Upload photo from computer to Cloudinary"}</span>
+                    {uploadingTarget === "heroSlide" ? <Loader2 size={12} className="animate-spin" /> : <Upload size={12} />}
+                    <span>{uploadingTarget === "heroSlide" ? (uploadStatusText || "Uploading photo...") : "Upload photo from computer to Cloudinary"}</span>
                     <input
                       type="file"
                       accept="image/*"
-                      onChange={handleSlideImageUpload}
+                      onChange={(e) => handleTargetFileUpload("heroSlide", e)}
                       className="hidden"
-                      disabled={uploadingSlideImg}
+                      disabled={uploadingTarget !== null}
                     />
                   </label>
                 </div>
@@ -2753,7 +3048,7 @@ export default function AdminDashboardPage() {
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Elena & Marcus"
+                    placeholder="e.g. Quiet Devotion"
                     value={slideForm.title}
                     onChange={(e) => setSlideForm({ ...slideForm, title: e.target.value })}
                     className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-3 py-2 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
@@ -2766,7 +3061,7 @@ export default function AdminDashboardPage() {
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. Matrimonial Editorial"
+                    placeholder="e.g. Monochrome Prewedding"
                     value={slideForm.category}
                     onChange={(e) => setSlideForm({ ...slideForm, category: e.target.value })}
                     className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-3 py-2 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
@@ -2779,7 +3074,7 @@ export default function AdminDashboardPage() {
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. Uluwatu, Bali"
+                    placeholder="e.g. Karawang, West Java"
                     value={slideForm.location}
                     onChange={(e) => setSlideForm({ ...slideForm, location: e.target.value })}
                     className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-3 py-2 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
@@ -2863,9 +3158,15 @@ export default function AdminDashboardPage() {
           </div>
         </div>
       )}
+
       {/* Scatter Item Add / Edit Modal */}
       {scatterModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setScatterModalOpen(false);
+          }}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+        >
           <div className="bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 max-w-2xl w-full p-6 sm:p-8 space-y-6 max-h-[90vh] overflow-y-auto shadow-2xl">
             <div className="flex items-center justify-between pb-4 border-b border-black/10 dark:border-white/10">
               <div className="flex items-center gap-2 text-forest">
@@ -2926,14 +3227,14 @@ export default function AdminDashboardPage() {
 
                 <div className="flex items-center gap-3">
                   <label className="cursor-pointer inline-flex items-center gap-1.5 text-[11px] font-mono text-noir-500 hover:text-forest">
-                    <Upload size={12} />
-                    <span>{uploadingScatterImg ? "Uploading photo..." : "Upload photo from computer to Cloudinary"}</span>
+                    {uploadingTarget === "scatterItem" ? <Loader2 size={12} className="animate-spin" /> : <Upload size={12} />}
+                    <span>{uploadingTarget === "scatterItem" ? (uploadStatusText || "Uploading photo...") : "Upload photo from computer to Cloudinary"}</span>
                     <input
                       type="file"
                       accept="image/*"
-                      onChange={handleScatterImageUpload}
+                      onChange={(e) => handleTargetFileUpload("scatterItem", e)}
                       className="hidden"
-                      disabled={uploadingScatterImg}
+                      disabled={uploadingTarget !== null}
                     />
                   </label>
                 </div>
@@ -2948,7 +3249,7 @@ export default function AdminDashboardPage() {
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Prism & Caustic"
+                    placeholder="e.g. Emerald Vows"
                     value={scatterForm.title}
                     onChange={(e) => setScatterForm({ ...scatterForm, title: e.target.value })}
                     className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-3 py-2 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
@@ -2961,7 +3262,7 @@ export default function AdminDashboardPage() {
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. Fine Art, Fashion, Wedding"
+                    placeholder="e.g. Wedding, Graduation, Portrait"
                     value={scatterForm.category}
                     onChange={(e) => setScatterForm({ ...scatterForm, category: e.target.value })}
                     className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-3 py-2 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
@@ -2976,7 +3277,7 @@ export default function AdminDashboardPage() {
                 </label>
                 <textarea
                   rows={2}
-                  placeholder="e.g. Macro light refractions through crystal flacon"
+                  placeholder="Short description shown in lightbox"
                   value={scatterForm.caption || ""}
                   onChange={(e) => setScatterForm({ ...scatterForm, caption: e.target.value })}
                   className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-3 py-2 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
@@ -3000,6 +3301,231 @@ export default function AdminDashboardPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Service Edit Modal */}
+      {serviceModalOpen && (
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setServiceModalOpen(false);
+          }}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+        >
+          <div className="bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 max-w-xl w-full p-6 sm:p-8 space-y-5 max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div className="flex items-center justify-between pb-4 border-b border-black/10 dark:border-white/10">
+              <div className="flex items-center gap-2 text-forest">
+                <Briefcase size={18} />
+                <h3 className="font-serif text-xl text-noir-900 dark:text-offwhite">
+                  Edit Service: {serviceForm.name}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setServiceModalOpen(false)}
+                className="text-noir-400 hover:text-noir-900 dark:hover:text-white text-xs font-mono uppercase"
+              >
+                Close (Esc)
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveServiceModal} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-1">
+                    Service Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={serviceForm.name || ""}
+                    onChange={(e) => setServiceForm({ ...serviceForm, name: e.target.value })}
+                    className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-3 py-2 text-xs text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-1">
+                    Starting Price *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={serviceForm.price || ""}
+                    onChange={(e) => setServiceForm({ ...serviceForm, price: e.target.value })}
+                    className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-3 py-2 text-xs text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-1">
+                  Tagline
+                </label>
+                <input
+                  type="text"
+                  value={serviceForm.tagline || ""}
+                  onChange={(e) => setServiceForm({ ...serviceForm, tagline: e.target.value })}
+                  className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-3 py-2 text-xs text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block">
+                    Thumbnail Image URL
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMediaPickerTarget("serviceImage");
+                      setIsMediaPickerOpen(true);
+                    }}
+                    className="text-[10px] font-mono uppercase text-forest hover:underline flex items-center gap-1"
+                  >
+                    <Cloud size={12} />
+                    <span>Pick from 18web</span>
+                  </button>
+                </div>
+                <input
+                  type="url"
+                  value={serviceForm.image || ""}
+                  onChange={(e) => setServiceForm({ ...serviceForm, image: e.target.value })}
+                  className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-3 py-2 text-xs text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                />
+              </div>
+
+              <div>
+                <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-1">
+                  Description
+                </label>
+                <textarea
+                  rows={3}
+                  value={serviceForm.description || ""}
+                  onChange={(e) => setServiceForm({ ...serviceForm, description: e.target.value })}
+                  className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-3 py-2 text-xs text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                />
+              </div>
+
+              <div className="pt-4 border-t border-black/10 dark:border-white/10 flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setServiceModalOpen(false)}
+                  className="py-2 px-4 border border-black/15 dark:border-white/15 text-xs font-mono uppercase"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="py-2 px-6 bg-forest text-white text-xs font-mono uppercase hover:bg-forest-light transition-colors"
+                >
+                  Save Service
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Cloudinary Media Picker Modal (Always top layer z-[70] so it never stacks behind Slide/Scatter/Project modals) */}
+      {isMediaPickerOpen && (
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsMediaPickerOpen(false);
+          }}
+          className="fixed inset-0 z-[70] bg-black/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+        >
+          <div className="bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 max-w-4xl w-full p-5 sm:p-8 space-y-5 max-h-[88vh] overflow-y-auto shadow-2xl">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-black/10 dark:border-white/10">
+              <div className="flex items-center gap-2 text-forest">
+                <Cloud size={18} />
+                <h3 className="font-serif text-xl text-noir-900 dark:text-offwhite">
+                  Pick from Cloudinary &ldquo;18web&rdquo; ({cloudinaryAssets.length})
+                </h3>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={fetchCloudinaryAssets}
+                  disabled={loadingCloudinary}
+                  className="px-2.5 py-1.5 border border-black/10 dark:border-white/10 text-[10px] font-mono uppercase flex items-center gap-1 hover:bg-black/5 dark:hover:bg-white/5"
+                >
+                  <RefreshCw size={12} className={loadingCloudinary ? "animate-spin" : ""} />
+                  <span>Sync</span>
+                </button>
+
+                <label className={`cursor-pointer px-3 py-1.5 bg-forest text-white text-[10px] font-mono uppercase flex items-center gap-1 hover:bg-forest-light ${uploadingTarget === "mediaPicker" ? "opacity-75 pointer-events-none" : ""}`}>
+                  {uploadingTarget === "mediaPicker" ? <Loader2 size={12} className="animate-spin" /> : <Upload size={12} />}
+                  <span>{uploadingTarget === "mediaPicker" ? (uploadStatusText || "Uploading...") : "Upload Photo"}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={(e) => handleTargetFileUpload("mediaPicker", e)}
+                    className="hidden"
+                    disabled={uploadingTarget !== null}
+                  />
+                </label>
+
+                <button
+                  type="button"
+                  onClick={() => setIsMediaPickerOpen(false)}
+                  className="p-1.5 text-noir-400 hover:text-noir-900 dark:hover:text-white text-xs font-mono uppercase flex items-center gap-1"
+                >
+                  <X size={14} />
+                  <span>Close (Esc)</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <p className="text-xs text-noir-500 font-sans">
+                Klik foto untuk memilih langsung, atau upload foto baru ke <strong className="text-forest">public/18web</strong>.
+              </p>
+              <div className="relative sm:w-64">
+                <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-noir-400 pointer-events-none" />
+                <input
+                  type="text"
+                  placeholder="Cari nama file / ID..."
+                  value={mediaPickerSearch}
+                  onChange={(e) => setMediaPickerSearch(e.target.value)}
+                  className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 pl-8 pr-3 py-1.5 text-xs font-sans text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
+              {cloudinaryAssets
+                .filter((a) =>
+                  !mediaPickerSearch.trim() ||
+                  a.public_id.toLowerCase().includes(mediaPickerSearch.toLowerCase())
+                )
+                .map((asset) => (
+                  <button
+                    key={asset.public_id}
+                    type="button"
+                    onClick={() => handleSelectCloudinaryAsset(asset.secure_url)}
+                    className="group text-left cursor-pointer border border-black/10 dark:border-white/10 p-2 hover:border-forest transition-all bg-offwhite-alt dark:bg-noir-950 flex flex-col justify-between"
+                  >
+                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-900 mb-2">
+                      <Image
+                        src={asset.secure_url}
+                        alt={asset.public_id}
+                        fill
+                        sizes="200px"
+                        className="object-cover group-hover:scale-105 transition-transform"
+                      />
+                    </div>
+                    <span className="text-[9px] font-mono text-noir-500 truncate block w-full">
+                      {asset.public_id.replace(/^(public\/)?18web\//, "")}
+                    </span>
+                    <span className="mt-1 text-[9px] font-mono text-forest uppercase block">
+                      {asset.width}×{asset.height} • Pilih
+                    </span>
+                  </button>
+                ))}
+            </div>
           </div>
         </div>
       )}

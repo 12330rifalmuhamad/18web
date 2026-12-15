@@ -1,10 +1,23 @@
 import { NextResponse } from "next/server";
-import { getCloudinaryFolderAssets, uploadToCloudinary } from "@/lib/cloudinary";
+import {
+  getCloudinaryFolderAssets,
+  getCloudinaryUploadSignature,
+  uploadToCloudinary,
+} from "@/lib/cloudinary";
+
+export const maxDuration = 60;
 
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const folder = searchParams.get("folder") || "public/18web";
+    const action = searchParams.get("action");
+
+    if (action === "sign") {
+      const signPayload = getCloudinaryUploadSignature(folder);
+      return NextResponse.json({ success: true, data: signPayload });
+    }
+
     const assets = await getCloudinaryFolderAssets(folder);
     return NextResponse.json({
       success: true,
@@ -38,10 +51,8 @@ export async function POST(req: Request) {
 
       const bytes = await file.arrayBuffer();
       const buffer = Buffer.from(bytes);
-      const mimeType = file.type || "image/jpeg";
-      const base64Data = `data:${mimeType};base64,${buffer.toString("base64")}`;
 
-      const uploadResult = await uploadToCloudinary(base64Data, folder);
+      const uploadResult = await uploadToCloudinary(buffer, folder);
 
       return NextResponse.json({
         success: true,
