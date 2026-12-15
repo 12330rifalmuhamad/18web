@@ -31,13 +31,20 @@ const fallbackSlides: HeroSlide[] = [
   },
   {
     id: "slide-3",
-    url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882876/public/18web/nxrmdwrpumdllengckfl.jpg",
-    title: "Woodland Expedition",
+    url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1797349653/lyqj4rgwqupqdnn0nngs.jpg",
+    title: "Collective Momentum",
     location: "Pine Forest, West Java",
-    category: "Corporate Outbound",
+    category: "Corporate Team Building",
   },
   {
     id: "slide-4",
+    url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1797349598/vevytn3xifzvqja1ymct.jpg",
+    title: "Woodland Tactics",
+    location: "Outdoor Outbound Arena",
+    category: "Action Documentary",
+  },
+  {
+    id: "slide-5",
     url: "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882503/ictw1fdujqnbdg48tuyg.jpg",
     title: "Silent Promenade",
     location: "Karawang, Indonesia",

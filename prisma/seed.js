@@ -36,7 +36,8 @@ async function main() {
 
   // 2. Seed Projects & Gallery Images
   console.log("Seeding projects & images...");
-  // Clean up legacy template projects if present
+  // Clean up legacy/replaced projects & slides/scatter items before seeding cleanly
+  await prisma.galleryImage.deleteMany();
   await prisma.project.deleteMany({
     where: {
       slug: {
@@ -47,6 +48,9 @@ async function main() {
           "navahamsa-celebration",
           "nocturne-solitude",
           "quiet-monologue",
+          "aura-of-triumph-unsika",
+          "emerald-vows-sacred-details",
+          "crimson-heritage-graduation",
         ],
       },
     },

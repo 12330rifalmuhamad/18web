@@ -43,14 +43,14 @@
       "title": "Scholar’s Grace — UBP Karawang",
       "subtitle": "Editorial graduation portraiture celebrating academic triumph",
       "category": "Graduation",
-      "date": "November 2024",
+      "date": "December 2024",
       "location": "UBP Karawang, Indonesia",
-      "client": "UBP Karawang Graduate",
+      "client": "UBP Karawang Graduates",
       "featured": true,
       "aspectRatio": "landscape",
       "coverImage": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882497/ihvhl3th0gztkf4gfxkf.jpg",
-      "description": "Reimagining campus graduation documentation as fine art. Blending warm natural corridor light, architectural angles, and intimate keepsake details.",
-      "story": "From expressive diagonal framing to monochrome stole textures and intricate lace brocade, every portrait celebrates years of dedication with poised elegance.",
+      "description": "Reimagining campus graduation documentation as fine art. Blending warm natural corridor light, iconic Rectorate architecture, and intimate keepsake details.",
+      "story": "From joyful campus milestone frames to expressive diagonal angles and monochrome stole studies, every portrait celebrates years of dedication with poised elegance.",
       "images": [
         {
           "id": "img-2-1",
@@ -61,19 +61,25 @@
         },
         {
           "id": "img-2-2",
-          "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882936/public/18web/hf0a0ltk7gt5vcbng0cv.jpg",
-          "caption": "Expressive diagonal composition honoring academic pride",
-          "aspect": "landscape",
+          "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1797349641/bqvbjafvgghzq8e3cplo.jpg",
+          "caption": "Celebratory cap-and-gown portrait before UBP Rectorate",
+          "aspect": "portrait",
           "featuredInEditorial": true
         },
         {
           "id": "img-2-3",
+          "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882936/public/18web/hf0a0ltk7gt5vcbng0cv.jpg",
+          "caption": "Expressive diagonal composition honoring academic pride",
+          "aspect": "landscape"
+        },
+        {
+          "id": "img-2-4",
           "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882497/odfw7s3zsdfwpywa0y9t.jpg",
           "caption": "Close study of brocade kebaya and purple honor medallion",
           "aspect": "portrait"
         },
         {
-          "id": "img-2-4",
+          "id": "img-2-5",
           "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882496/letvdj6iro2ylgkpzcxi.jpg",
           "caption": "Monochrome tonal portrait of honor sash and toga",
           "aspect": "landscape"
@@ -90,55 +96,66 @@
       "id": "proj-3",
       "slug": "woodland-team-expedition",
       "title": "Woodland Expedition — Team Building",
-      "subtitle": "Full-day outdoor outbound, ATV trail, and tactical documentation",
+      "subtitle": "Full-day outdoor gathering, cooperative games, and ATV trail documentation",
       "category": "Event Documentation",
-      "date": "November 2024",
+      "date": "December 2024",
       "location": "Pine Forest, West Java",
       "client": "Corporate Outbound Gathering",
       "featured": true,
       "aspectRatio": "landscape",
-      "coverImage": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882876/public/18web/nxrmdwrpumdllengckfl.jpg",
-      "description": "An energetic full-day documentary capturing corporate camaraderie beneath towering pines—spanning group portraits, ATV woodland trails, and tactical paintball action.",
-      "story": "Combining wide environmental storytelling with dynamic telephoto action frames to preserve every laugh, rally cry, and adrenaline-filled moment.",
+      "coverImage": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1797349653/lyqj4rgwqupqdnn0nngs.jpg",
+      "description": "An energetic full-day documentary capturing corporate camaraderie beneath towering pines—spanning cooperative team games, wide group portraits, and ATV woodland trails.",
+      "story": "Combining wide environmental storytelling with crisp candid action frames to preserve every laugh, rally cry, and shared victory.",
       "images": [
         {
           "id": "img-3-1",
-          "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882876/public/18web/nxrmdwrpumdllengckfl.jpg",
-          "caption": "Full team solidarity under the pine canopy",
+          "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1797349653/lyqj4rgwqupqdnn0nngs.jpg",
+          "caption": "Cooperative team challenge amid tall woodland pines",
           "aspect": "landscape",
           "featuredInEditorial": true
         },
         {
           "id": "img-3-2",
-          "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882506/wbkjbvwy8w0qy6iabl3l.jpg",
-          "caption": "Wide gathering celebrating team spirit and unity",
+          "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1797349614/oyydrmmj2n6czh5yxug5.jpg",
+          "caption": "Opening rally and spirited gathering at the start arch",
           "aspect": "landscape"
         },
         {
           "id": "img-3-3",
-          "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795439567/xuxalzi1ru2t9i69gyzy.jpg",
-          "caption": "Joyful ATV trail expedition through forest paths",
-          "aspect": "portrait",
-          "featuredInEditorial": true
+          "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1797349641/sqcnwukmzinygu8vllel.jpg",
+          "caption": "Candid briefing moments along forest adventure course",
+          "aspect": "landscape"
         },
         {
           "id": "img-3-4",
-          "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795439568/tnsdjorcrtmr5wg4f1ya.jpg",
-          "caption": "Muddy trail ride and unscripted energy",
-          "aspect": "portrait"
+          "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882876/public/18web/nxrmdwrpumdllengckfl.jpg",
+          "caption": "Full team solidarity portrait under the pine canopy",
+          "aspect": "landscape"
         },
         {
           "id": "img-3-5",
-          "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795439568/eg9xqwr2kuvo6vubmuyx.jpg",
-          "caption": "Tactical paintball focus behind timber cover",
-          "aspect": "portrait"
+          "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882506/wbkjbvwy8w0qy6iabl3l.jpg",
+          "caption": "Wide gathering celebrating team unity",
+          "aspect": "landscape"
         },
         {
           "id": "img-3-6",
-          "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795439404/18web/eof7npoj3injcrkmkddj.jpg",
-          "caption": "Atmospheric portrait amid outdoor combat simulation",
+          "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1797349650/vv4j8vcvyxct0hgz7kug.jpg",
+          "caption": "ATV trail riding along forested dirt track",
           "aspect": "portrait",
           "featuredInEditorial": true
+        },
+        {
+          "id": "img-3-7",
+          "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795439567/xuxalzi1ru2t9i69gyzy.jpg",
+          "caption": "Joyful ATV trail expedition through green foliage",
+          "aspect": "portrait"
+        },
+        {
+          "id": "img-3-8",
+          "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795439568/tnsdjorcrtmr5wg4f1ya.jpg",
+          "caption": "Muddy trail ride and unscripted energy",
+          "aspect": "portrait"
         }
       ],
       "tags": [
@@ -150,43 +167,146 @@
     },
     {
       "id": "proj-4",
-      "slug": "aura-of-triumph-unsika",
-      "title": "Aura of Triumph — UNSIKA",
-      "subtitle": "Still-life flat-lays and tactile graduation keepsake details",
-      "category": "Graduation",
-      "date": "November 2024",
-      "location": "UNSIKA, Karawang",
-      "client": "UNSIKA Graduate",
+      "slug": "tactical-woodland-paintball",
+      "title": "Woodland Tactics — Paintball Arena",
+      "subtitle": "High-intensity outdoor combat simulation documentary",
+      "category": "Event Documentation",
+      "date": "December 2024",
+      "location": "Pine Forest, West Java",
+      "client": "Outdoor Tactical Outbound",
       "featured": true,
-      "aspectRatio": "portrait",
-      "coverImage": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882502/mmawpdqimw3qlpnsyhja.jpg",
-      "description": "Celebrating academic milestones through tactile still-life storytelling—highlighting the maroon UNSIKA diploma folio, black-and-white honor stole, and heirloom attire details.",
-      "story": "Composed in soft natural outdoor light to honor the quiet symbols of perseverance before stepping onto the graduation stage.",
+      "aspectRatio": "landscape",
+      "coverImage": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1797349598/vevytn3xifzvqja1ymct.jpg",
+      "description": "Cinematic documentary coverage inside the misty woodland paintball arena—capturing team formations, tactical cover behind mossy logs, and focused anticipation.",
+      "story": "Shot on telephoto primes through natural forest foregrounds to immerse the viewer inside the tension and camaraderie of the game.",
       "images": [
         {
           "id": "img-4-1",
-          "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882502/mmawpdqimw3qlpnsyhja.jpg",
-          "caption": "Maroon UNSIKA diploma folio, honor stole, and ivory heels on lush grass",
-          "aspect": "portrait",
+          "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1797349598/vevytn3xifzvqja1ymct.jpg",
+          "caption": "Focused aim over mossy timber cover in misty light",
+          "aspect": "landscape",
           "featuredInEditorial": true
         },
         {
           "id": "img-4-2",
-          "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882497/ytt48xwpay0goybn2vck.jpg",
-          "caption": "Hand-held UNSIKA emblem framed over pastel lace kebaya",
-          "aspect": "portrait",
-          "featuredInEditorial": true
+          "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1797349648/hvo5mg0wwj9pvb3htpcr.jpg",
+          "caption": "Squad portrait in full camouflage gear before match start",
+          "aspect": "landscape"
+        },
+        {
+          "id": "img-4-3",
+          "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1797349593/f18fq6hd8kuc7juy10bx.jpg",
+          "caption": "Advancing across the open forest clearing",
+          "aspect": "landscape"
+        },
+        {
+          "id": "img-4-4",
+          "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1797349572/sgsuz0p8wgesc5kh71mm.jpg",
+          "caption": "Framed through foliage taking tactical cover",
+          "aspect": "landscape"
+        },
+        {
+          "id": "img-4-5",
+          "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1797349613/ooj6z6xum8elufmzaqd5.jpg",
+          "caption": "Teammates holding position along forest ridge",
+          "aspect": "portrait"
+        },
+        {
+          "id": "img-4-6",
+          "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795439568/eg9xqwr2kuvo6vubmuyx.jpg",
+          "caption": "Close action behind timber barricade",
+          "aspect": "portrait"
+        },
+        {
+          "id": "img-4-7",
+          "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795439404/18web/eof7npoj3injcrkmkddj.jpg",
+          "caption": "Atmospheric portrait amid outdoor combat simulation",
+          "aspect": "portrait"
         }
       ],
       "tags": [
-        "Graduation",
-        "UNSIKA",
-        "Still Life",
-        "Karawang"
+        "Event",
+        "Paintball",
+        "Action",
+        "Documentary"
       ]
     },
     {
       "id": "proj-5",
+      "slug": "crimson-heritage-graduation",
+      "title": "Crimson & Heritage — Graduation Series",
+      "subtitle": "Architectural portraits, lakeside dock reflections, and heirloom details",
+      "category": "Graduation",
+      "date": "December 2024",
+      "location": "Karawang, Indonesia",
+      "client": "Graduation Commission",
+      "featured": false,
+      "aspectRatio": "portrait",
+      "coverImage": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1797349630/nadras4zitvos0vxxzsq.jpg",
+      "description": "An editorial graduation collection weaving maroon brocade kebaya, classic batik craftsmanship, high-angle geometry, and quiet lakeside reflection.",
+      "story": "Crafted with serene directional light and subtle monochrome detail plates celebrating personal heritage and academic pride.",
+      "images": [
+        {
+          "id": "img-5-1",
+          "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1797349630/nadras4zitvos0vxxzsq.jpg",
+          "caption": "Architectural column portrait in maroon brocade & batik",
+          "aspect": "portrait",
+          "featuredInEditorial": true
+        },
+        {
+          "id": "img-5-2",
+          "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1797349604/f3o8cby6waujpnckvvim.jpg",
+          "caption": "High-angle courtyard composition with crimson heels",
+          "aspect": "portrait",
+          "featuredInEditorial": true
+        },
+        {
+          "id": "img-5-3",
+          "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1797349590/qp59lz0onv6bnk22iytd.jpg",
+          "caption": "Poised architectural study along sunlit facade",
+          "aspect": "portrait"
+        },
+        {
+          "id": "img-5-4",
+          "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1797349570/ghy6j1fx6d7hndal92k3.jpg",
+          "caption": "Monochrome detail of lace cuff and ivory pointed heels",
+          "aspect": "portrait",
+          "featuredInEditorial": true
+        },
+        {
+          "id": "img-5-5",
+          "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1797349585/gf14kdhsyp49p1qau9tf.jpg",
+          "caption": "Serene lakeside dock portrait surrounded by reflections",
+          "aspect": "portrait"
+        },
+        {
+          "id": "img-5-6",
+          "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1797349664/s2m1jh8ridq9zj5fxxdm.jpg",
+          "caption": "Outdoor garden graduation portrait in classic black toga",
+          "aspect": "portrait"
+        },
+        {
+          "id": "img-5-7",
+          "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882502/mmawpdqimw3qlpnsyhja.jpg",
+          "caption": "UNSIKA diploma folio, honor stole, and ivory heels flat-lay",
+          "aspect": "portrait"
+        },
+        {
+          "id": "img-5-8",
+          "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882497/ytt48xwpay0goybn2vck.jpg",
+          "caption": "Hand-held UNSIKA emblem framed over pastel lace kebaya",
+          "aspect": "portrait"
+        }
+      ],
+      "tags": [
+        "Graduation",
+        "Heritage",
+        "Editorial",
+        "Karawang"
+      ]
+    },
+    {
+      "id": "proj-6",
       "slug": "emerald-vows-sacred-details",
       "title": "Emerald Vows — Sacred Details",
       "subtitle": "Minimalist botanical wedding ring study in quiet natural light",
@@ -201,7 +321,7 @@
       "story": "Photographed in soft ambient shade to let natural leaf veins and metallic reflections speak in quiet harmony.",
       "images": [
         {
-          "id": "img-5-1",
+          "id": "img-6-1",
           "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882951/public/18web/vklgdi0floutwc7kdvbi.jpg",
           "caption": "Twin silver rings resting along an emerald palm frond",
           "aspect": "portrait",
@@ -337,7 +457,7 @@
         "Express 24h highlight delivery for press/social",
         "High-res print & web optimized archives"
       ],
-      "image": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882876/public/18web/nxrmdwrpumdllengckfl.jpg",
+      "image": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1797349653/lyqj4rgwqupqdnn0nngs.jpg",
       "categoryRef": "event-documentation"
     },
     {
@@ -352,7 +472,7 @@
         "15 signature master retouched portraits",
         "Full commercial usage rights"
       ],
-      "image": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882936/public/18web/hf0a0ltk7gt5vcbng0cv.jpg",
+      "image": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1797349630/nadras4zitvos0vxxzsq.jpg",
       "categoryRef": "portrait"
     },
     {
@@ -367,7 +487,7 @@
         "High-res commercial deliverables with raw assets",
         "Global advertising license"
       ],
-      "image": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795439404/18web/eof7npoj3injcrkmkddj.jpg",
+      "image": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1797349598/vevytn3xifzvqja1ymct.jpg",
       "categoryRef": "commercial"
     },
     {
@@ -445,15 +565,24 @@
       },
       {
         "id": "slide-3",
-        "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882876/public/18web/nxrmdwrpumdllengckfl.jpg",
-        "title": "Woodland Expedition",
+        "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1797349653/lyqj4rgwqupqdnn0nngs.jpg",
+        "title": "Collective Momentum",
         "location": "Pine Forest, West Java",
-        "category": "Corporate Outbound",
-        "headline": "Collective Energy, Unscripted Joy.",
-        "subtitle": "Dynamic documentary photography capturing team camaraderie, outdoor adventure, and shared achievement."
+        "category": "Corporate Team Building",
+        "headline": "Shared Energy, Unscripted Joy.",
+        "subtitle": "Dynamic documentary photography capturing team camaraderie, outdoor adventure, and collective spirit."
       },
       {
         "id": "slide-4",
+        "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1797349598/vevytn3xifzvqja1ymct.jpg",
+        "title": "Woodland Tactics",
+        "location": "Outdoor Outbound Arena",
+        "category": "Action Documentary",
+        "headline": "Focus Under Forest Canopy.",
+        "subtitle": "Cinematic outdoor action frames preserving intense camaraderie and atmospheric woodland light."
+      },
+      {
+        "id": "slide-5",
         "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882503/ictw1fdujqnbdg48tuyg.jpg",
         "title": "Silent Promenade",
         "location": "Karawang, Indonesia",
@@ -476,74 +605,74 @@
       },
       {
         "id": "sc-2",
-        "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882497/ytt48xwpay0goybn2vck.jpg",
-        "title": "Ribbon & Emblem",
-        "caption": "Pastel lace kebaya paired with the UNSIKA honor stole emblem",
-        "category": "Graduation",
+        "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1797349570/ghy6j1fx6d7hndal92k3.jpg",
+        "title": "Heels & Lace",
+        "caption": "Monochrome study of embroidered kebaya cuff and ivory pointed heels",
+        "category": "Detail",
         "order": 1
       },
       {
         "id": "sc-3",
-        "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882923/public/18web/c23gzecvtp3kggqq27ej.jpg",
-        "title": "Quiet Devotion",
-        "caption": "Monochrome forest study in unscripted tenderness and poised stillness",
-        "category": "Prewedding",
+        "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1797349585/gf14kdhsyp49p1qau9tf.jpg",
+        "title": "Pier Reverie",
+        "caption": "Serene lakeside graduation portrait seated along weathered timber dock",
+        "category": "Graduation",
         "order": 2
       },
       {
         "id": "sc-4",
-        "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882502/mmawpdqimw3qlpnsyhja.jpg",
-        "title": "Academic Heirloom",
-        "caption": "Maroon UNSIKA diploma folio, honor stole, and ivory heels on morning turf",
-        "category": "Still Life",
+        "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1797349630/nadras4zitvos0vxxzsq.jpg",
+        "title": "Crimson & Stone",
+        "caption": "Architectural portrait balancing maroon brocade kebaya and minimalist columns",
+        "category": "Portrait",
         "order": 3
       },
       {
         "id": "sc-5",
-        "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882497/ihvhl3th0gztkf4gfxkf.jpg",
-        "title": "Corridor Radiance",
-        "caption": "Natural corridor light celebrating graduation honors at UBP Karawang",
-        "category": "Graduation",
+        "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882502/mmawpdqimw3qlpnsyhja.jpg",
+        "title": "Academic Heirloom",
+        "caption": "Maroon UNSIKA diploma folio, honor stole, and ivory heels on morning turf",
+        "category": "Still Life",
         "order": 4
       },
       {
         "id": "sc-6",
-        "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882497/odfw7s3zsdfwpywa0y9t.jpg",
-        "title": "Lace & Medallion",
-        "caption": "Intricate ivory brocade texture beneath ceremonial purple honor ribbon",
-        "category": "Detail",
+        "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882497/ytt48xwpay0goybn2vck.jpg",
+        "title": "Ribbon & Emblem",
+        "caption": "Pastel lace kebaya paired with the UNSIKA honor stole emblem",
+        "category": "Graduation",
         "order": 5
       },
       {
         "id": "sc-7",
-        "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882496/letvdj6iro2ylgkpzcxi.jpg",
-        "title": "Monochrome Honor",
-        "caption": "Tonal black-and-white study of academic sash typography and poise",
-        "category": "Portrait",
+        "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882497/odfw7s3zsdfwpywa0y9t.jpg",
+        "title": "Lace & Medallion",
+        "caption": "Intricate ivory brocade texture beneath ceremonial purple honor ribbon",
+        "category": "Detail",
         "order": 6
       },
       {
         "id": "sc-8",
-        "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795439567/xuxalzi1ru2t9i69gyzy.jpg",
-        "title": "Trail Momentum",
-        "caption": "Sunlit forest ATV expedition captured mid-stride with natural vitality",
-        "category": "Outdoor Event",
+        "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1797349641/bqvbjafvgghzq8e3cplo.jpg",
+        "title": "Campus Triumph",
+        "caption": "Radiant milestone portrait before the UBP Karawang Rectorate facade",
+        "category": "Graduation",
         "order": 7
       },
       {
         "id": "sc-9",
-        "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795439404/18web/eof7npoj3injcrkmkddj.jpg",
-        "title": "Woodland Focus",
-        "caption": "Atmospheric portrait amid tactical outdoor team building",
-        "category": "Documentary",
+        "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1797349604/f3o8cby6waujpnckvvim.jpg",
+        "title": "Elevated Poise",
+        "caption": "High-angle courtyard portrait blending traditional batik and modern geometry",
+        "category": "Editorial",
         "order": 8
       },
       {
         "id": "sc-10",
-        "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1795882936/public/18web/hf0a0ltk7gt5vcbng0cv.jpg",
-        "title": "Diagonal Study",
-        "caption": "Editorial geometric framing honoring milestone achievement",
-        "category": "Graduation",
+        "url": "https://res.cloudinary.com/dn4bhcsuh/image/upload/v1797349650/vv4j8vcvyxct0hgz7kug.jpg",
+        "title": "Forest Trail",
+        "caption": "Mid-trail woodland ATV documentary frame amid pine canopy",
+        "category": "Outdoor Event",
         "order": 9
       }
     ],
