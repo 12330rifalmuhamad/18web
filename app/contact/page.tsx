@@ -17,10 +17,10 @@ export default async function ContactPage() {
       <CustomCursor />
       <Navbar />
 
-      <main className="flex-grow pt-32 pb-24 px-6 md:px-12">
+      <main className="flex-grow pt-24 sm:pt-28 md:pt-32 pb-16 sm:pb-24 px-4 sm:px-6 md:px-12">
         <div className="max-w-7xl mx-auto">
           {/* Header */}
-          <div className="max-w-2xl mb-16">
+          <div className="max-w-2xl mb-10 md:mb-16">
             <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-noir-400 block mb-3">
               Commissions & Availability
             </span>

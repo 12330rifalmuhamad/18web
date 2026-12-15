@@ -40,10 +40,10 @@ export default async function AboutPage() {
       <CustomCursor />
       <Navbar />
 
-      <main className="flex-grow pt-32 pb-24 px-6 md:px-12">
+      <main className="flex-grow pt-24 sm:pt-28 md:pt-32 pb-16 sm:pb-24 px-4 sm:px-6 md:px-12">
         <div className="max-w-7xl mx-auto">
           {/* Header Tag */}
-          <div className="max-w-2xl mb-16">
+          <div className="max-w-2xl mb-10 md:mb-16">
             <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-forest dark:text-emerald-400 block mb-3 font-medium">
               About The Studio & Founder
             </span>

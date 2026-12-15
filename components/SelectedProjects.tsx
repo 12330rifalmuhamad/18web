@@ -12,12 +12,12 @@ export default function SelectedProjects({ projects }: { projects: Project[] }) 
   const featuredList = projects.filter((p) => p.featured).slice(0, 4);
 
   return (
-    <section className="py-24 md:py-36 bg-white dark:bg-noir-900 border-t border-black/5 dark:border-white/5 transition-colors duration-500">
-      <div className="max-w-7xl mx-auto px-6 md:px-12">
+    <section className="py-16 sm:py-24 md:py-36 bg-white dark:bg-noir-900 border-t border-black/5 dark:border-white/5 transition-colors duration-500">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12">
         {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-16 md:mb-24">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 md:gap-6 mb-10 sm:mb-16 md:mb-24">
           <div>
-            <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-forest dark:text-emerald-400 block mb-3 font-medium">
+            <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-forest dark:text-emerald-400 block mb-2.5 md:mb-3 font-medium">
               Curated Selection
             </span>
             <h2 className="font-serif text-3xl md:text-5xl lg:text-6xl font-light text-noir-900 dark:text-offwhite">
@@ -27,7 +27,7 @@ export default function SelectedProjects({ projects }: { projects: Project[] }) 
 
           <Link
             href="/portfolio"
-            className="group inline-flex items-center gap-2 text-xs uppercase tracking-[0.25em] text-noir-900 dark:text-offwhite font-medium hover:text-forest dark:hover:text-emerald-400 transition-colors"
+            className="group inline-flex items-center gap-2 text-xs uppercase tracking-[0.25em] text-noir-900 dark:text-offwhite font-medium hover:text-forest dark:hover:text-emerald-400 transition-colors self-start md:self-auto"
           >
             <span>View All Works ({projects.length})</span>
             <ArrowRight size={14} className="group-hover:translate-x-1 group-hover:text-forest dark:group-hover:text-emerald-400 transition-all" />
@@ -35,7 +35,7 @@ export default function SelectedProjects({ projects }: { projects: Project[] }) 
         </div>
 
         {/* Editorial Project Grid - Alternating Large Landscape & Elegant Portrait compositions */}
-        <div className="space-y-24 md:space-y-36">
+        <div className="space-y-14 sm:space-y-24 md:space-y-36">
           {featuredList.map((project, idx) => {
             const isEven = idx % 2 === 0;
 
@@ -44,7 +44,7 @@ export default function SelectedProjects({ projects }: { projects: Project[] }) 
                 key={project.id}
                 onMouseEnter={() => setHoveredId(project.id)}
                 onMouseLeave={() => setHoveredId(null)}
-                className={`grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-14 items-center ${
+                className={`grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 md:gap-14 items-center ${
                   isEven ? "" : "lg:flex-row-reverse"
                 }`}
               >
@@ -100,7 +100,7 @@ export default function SelectedProjects({ projects }: { projects: Project[] }) 
                       {project.description}
                     </p>
 
-                    <div className="flex items-center justify-between pt-4 border-t border-black/10 dark:border-white/10 text-[11px] font-mono uppercase tracking-widest text-noir-400">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-3.5 border-t border-black/10 dark:border-white/10 text-[10px] sm:text-[11px] font-mono uppercase tracking-widest text-noir-400">
                       <span>{project.date}</span>
                       {project.client && <span>{project.client}</span>}
                     </div>

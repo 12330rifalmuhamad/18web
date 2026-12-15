@@ -119,25 +119,29 @@ export default function EditorialScatterGrid({
     setLightboxOpen(true);
   };
 
+  const words = headline.trim().split(/\s+/);
+  const lastWord = words.length > 1 ? words.pop() : "";
+  const leadingWords = words.join(" ");
+
   return (
-    <section id="editorial-canvas" className="py-24 md:py-36 bg-offwhite dark:bg-noir-950 transition-colors duration-500 overflow-hidden">
-      <div className="max-w-7xl mx-auto px-6 md:px-12 mb-12">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-black/10 dark:border-white/10 pb-8">
+    <section id="editorial-canvas" className="py-14 sm:py-20 md:py-36 bg-offwhite dark:bg-noir-950 transition-colors duration-500 overflow-hidden">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 mb-8 md:mb-12">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 md:gap-6 border-b border-black/10 dark:border-white/10 pb-6 md:pb-8">
           <div>
-            <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-forest dark:text-emerald-400 block mb-3 font-medium">
+            <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-forest dark:text-emerald-400 block mb-2.5 md:mb-3 font-medium">
               Editorial Showcase
             </span>
-            <h2 className="font-serif text-3xl md:text-5xl font-light text-noir-900 dark:text-offwhite">
-              The Scattered <span className="italic font-normal">Archive</span>
+            <h2 className="font-serif text-3xl sm:text-4xl md:text-5xl font-light text-noir-900 dark:text-offwhite">
+              {leadingWords} {lastWord && <span className="italic font-normal">{lastWord}</span>}
             </h2>
           </div>
           <p className="text-xs md:text-sm text-noir-500 dark:text-noir-300 font-sans max-w-md leading-relaxed tracking-wide">
-            Delapanbelas Project asymmetric tapestry celebrating light, fabric, and human expression. Click any composition to inspect in high resolution.
+            {subtitle}
           </p>
         </div>
       </div>
 
-      {/* Large Editorial Scattered Canvas (Desktop / Tablet) */}
+      {/* Large Editorial Scattered Canvas (Desktop) */}
       <div className="hidden lg:block relative max-w-7xl mx-auto h-[1050px] w-full px-6">
         {scatterImages.map((photo, idx) => (
           <div
@@ -169,27 +173,30 @@ export default function EditorialScatterGrid({
         ))}
       </div>
 
-      {/* Responsive Grid for Mobile & Tablet */}
-      <div className="lg:hidden max-w-7xl mx-auto px-6 grid grid-cols-2 sm:grid-cols-3 gap-4">
+      {/* Responsive Staggered Editorial Grid for Mobile & Tablet */}
+      <div className="lg:hidden max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-2 sm:grid-cols-3 gap-x-3.5 gap-y-6 sm:gap-5 items-start">
         {scatterImages.map((photo, idx) => (
           <div
             key={photo.id}
             onClick={() => openPhoto(idx)}
-            className="group cursor-pointer flex flex-col"
+            className={`group cursor-pointer flex flex-col ${idx % 2 === 1 ? "mt-5 sm:mt-0" : ""}`}
           >
-            <div className="relative aspect-[3/4] w-full overflow-hidden bg-neutral-200 dark:bg-neutral-800 mb-2">
+            <div className="relative aspect-[3/4] w-full overflow-hidden bg-neutral-200 dark:bg-neutral-800 mb-2 shadow-md shadow-black/5 border border-black/5 dark:border-white/5">
               <Image
                 src={photo.url}
                 alt={photo.title}
                 fill
-                sizes="(max-width: 768px) 50vw, 33vw"
+                sizes="(max-width: 640px) 50vw, 33vw"
                 className="object-cover transition-transform duration-500 group-hover:scale-105"
               />
+              <div className="absolute bottom-2 right-2 p-1.5 rounded-full bg-black/45 backdrop-blur-sm text-white/90">
+                <Eye size={11} />
+              </div>
             </div>
-            <span className="text-[8px] uppercase tracking-[0.2em] font-mono text-noir-400">
+            <span className="text-[9px] uppercase tracking-[0.2em] font-mono text-forest dark:text-emerald-400 font-medium">
               {photo.category}
             </span>
-            <span className="font-serif text-xs text-noir-900 dark:text-offwhite truncate">
+            <span className="font-serif text-sm text-noir-900 dark:text-offwhite truncate leading-snug">
               {photo.title}
             </span>
           </div>

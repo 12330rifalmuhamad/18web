@@ -10,12 +10,12 @@ export default function Footer() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="bg-offwhite-alt dark:bg-noir-950 border-t border-black/5 dark:border-white/5 py-16 transition-colors duration-500 relative">
+    <footer className="bg-offwhite-alt dark:bg-noir-950 border-t border-black/5 dark:border-white/5 py-12 md:py-16 transition-colors duration-500 relative">
       {/* Top Dark Green Accent Hairline */}
       <div className="absolute top-0 left-0 right-0 h-[1.5px] bg-gradient-to-r from-transparent via-forest/40 to-transparent" />
 
-      <div className="max-w-7xl mx-auto px-6 md:px-12">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-12 pb-16 border-b border-black/5 dark:border-white/5">
+      <div className="max-w-7xl mx-auto px-5 sm:px-6 md:px-12">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 pb-10 md:pb-16 border-b border-black/5 dark:border-white/5">
           {/* Brand & Logo */}
           <div className="md:col-span-5 flex flex-col justify-between">
             <div>
@@ -97,7 +97,7 @@ export default function Footer() {
         </div>
 
         {/* Bottom Bar */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-[10px] uppercase tracking-[0.25em] text-noir-400">
+        <div className="pt-6 md:pt-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left text-[10px] uppercase tracking-[0.2em] sm:tracking-[0.25em] text-noir-400">
           <div>
             © {currentYear} Delapanbelas.project (delapanbelas.pro). All rights reserved.
           </div>

@@ -77,23 +77,23 @@ export default function PortfolioPage() {
       <CustomCursor />
       <Navbar />
 
-      <main className="flex-grow pt-32 pb-24 px-6 md:px-12">
+      <main className="flex-grow pt-24 sm:pt-28 md:pt-32 pb-16 sm:pb-24 px-4 sm:px-6 md:px-12">
         <div className="max-w-7xl mx-auto">
           {/* Header Title & Description */}
-          <div className="max-w-3xl mb-12">
-            <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-forest dark:text-emerald-400 block mb-3 font-medium">
+          <div className="max-w-3xl mb-8 md:mb-12">
+            <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-forest dark:text-emerald-400 block mb-2.5 md:mb-3 font-medium">
               Archive & Catalog
             </span>
-            <h1 className="font-serif text-4xl sm:text-6xl md:text-7xl font-light text-noir-900 dark:text-offwhite tracking-tight leading-tight mb-4">
+            <h1 className="font-serif text-4xl sm:text-6xl md:text-7xl font-light text-noir-900 dark:text-offwhite tracking-tight leading-tight mb-3 md:mb-4">
               Visual <span className="italic font-normal">Portfolio</span>
             </h1>
             <p className="text-xs sm:text-sm text-noir-500 dark:text-noir-300 font-sans max-w-xl leading-relaxed tracking-wide">
-              An unscripted exploration of weddings, editorial portraiture, high fashion, and academic milestones captured across the globe.
+              An unscripted exploration of weddings, editorial portraiture, academic milestones, and corporate documentaries.
             </p>
           </div>
 
           {/* Filtering & Controls Bar */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-8 border-b border-black/10 dark:border-white/10 mb-12">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 md:gap-6 pb-6 md:pb-8 border-b border-black/10 dark:border-white/10 mb-8 md:mb-12">
             {/* Category Pills with Forest Green Accent for Active */}
             <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
               {categories.map((cat) => (
@@ -202,7 +202,7 @@ export default function PortfolioPage() {
                         sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                         className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                       />
-                      <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center gap-3">
+                      <div className="absolute inset-0 bg-black/20 opacity-0 md:group-hover:opacity-100 transition-opacity duration-300 hidden md:flex items-center justify-center gap-3">
                         <button
                           onClick={() => openProjectLightbox(project)}
                           className="p-3 rounded-full bg-white/90 text-noir-900 hover:bg-white hover:scale-110 transition-all shadow-xl"
@@ -216,6 +216,23 @@ export default function PortfolioPage() {
                           title="Read Case Study"
                         >
                           <ArrowUpRight size={18} />
+                        </Link>
+                      </div>
+                      {/* Always-accessible Mobile Tap Controls */}
+                      <div className="md:hidden absolute bottom-3 right-3 flex items-center gap-2 z-10">
+                        <button
+                          onClick={() => openProjectLightbox(project)}
+                          className="p-2.5 rounded-full bg-black/65 backdrop-blur-md text-white border border-white/20 shadow-lg"
+                          aria-label="Quick Lightbox Preview"
+                        >
+                          <Eye size={15} />
+                        </button>
+                        <Link
+                          href={`/portfolio/${project.slug}`}
+                          className="p-2.5 rounded-full bg-forest/90 backdrop-blur-md text-white border border-white/20 shadow-lg"
+                          aria-label="Read Case Study"
+                        >
+                          <ArrowUpRight size={15} />
                         </Link>
                       </div>
                     </div>
@@ -257,7 +274,7 @@ export default function PortfolioPage() {
                         className="object-cover transition-transform duration-700 group-hover:scale-105"
                       />
                     </div>
-                    <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center gap-3">
+                    <div className="hidden md:flex absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 items-center justify-center gap-3">
                       <button
                         onClick={() => openProjectLightbox(project)}
                         className="p-3 rounded-full bg-white/90 text-noir-900 hover:bg-white hover:scale-110 transition-all shadow-xl"
@@ -271,6 +288,22 @@ export default function PortfolioPage() {
                         title="Read Case Study"
                       >
                         <ArrowUpRight size={18} />
+                      </Link>
+                    </div>
+                    <div className="md:hidden absolute bottom-3 right-3 flex items-center gap-2 z-10">
+                      <button
+                        onClick={() => openProjectLightbox(project)}
+                        className="p-2.5 rounded-full bg-black/65 backdrop-blur-md text-white border border-white/20 shadow-lg"
+                        aria-label="Quick Lightbox Preview"
+                      >
+                        <Eye size={15} />
+                      </button>
+                      <Link
+                        href={`/portfolio/${project.slug}`}
+                        className="p-2.5 rounded-full bg-forest/90 backdrop-blur-md text-white border border-white/20 shadow-lg"
+                        aria-label="Read Case Study"
+                      >
+                        <ArrowUpRight size={15} />
                       </Link>
                     </div>
                   </div>

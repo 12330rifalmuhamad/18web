@@ -68,16 +68,16 @@ export default function Navbar() {
     <nav
       className={`fixed top-0 left-0 right-0 z-40 transition-all duration-500 ${
         isScrolled
-          ? "bg-offwhite/95 dark:bg-noir-950/95 backdrop-blur-md border-b border-black/10 dark:border-white/10 py-4 shadow-sm"
+          ? "bg-offwhite/95 dark:bg-noir-950/95 backdrop-blur-md border-b border-black/10 dark:border-white/10 py-3.5 md:py-4 shadow-sm"
           : isHome
-          ? "bg-gradient-to-b from-black/60 via-black/20 to-transparent py-7"
-          : "bg-offwhite/85 dark:bg-noir-950/85 backdrop-blur-sm border-b border-black/5 dark:border-white/5 py-6"
+          ? "bg-gradient-to-b from-black/70 via-black/30 to-transparent py-4 md:py-7"
+          : "bg-offwhite/90 dark:bg-noir-950/90 backdrop-blur-sm border-b border-black/5 dark:border-white/5 py-4 md:py-6"
       }`}
     >
       {/* Luxury Dark Green Accent Line at Top Edge */}
       <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-forest to-transparent opacity-75" />
 
-      <div className="max-w-7xl mx-auto px-6 md:px-12 flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 flex items-center justify-between">
         {/* Official Delapan Belas Logo - Top Left */}
         <Link href="/" className="group flex items-center">
           <DelapanBelasLogo size="sm" forceLight={isHeroTransparent} />
@@ -195,41 +195,58 @@ export default function Navbar() {
 
       {/* Mobile Drawer */}
       {isMobileMenuOpen && (
-        <div className="md:hidden fixed inset-x-0 top-[68px] bg-offwhite dark:bg-noir-950 border-b border-black/10 dark:border-white/10 px-6 py-8 flex flex-col space-y-6 shadow-2xl animate-fade-in">
-          {navLinks.map((link) => {
-            const active = isActive(link.href);
-            return (
-              <Link
-                key={link.name}
-                href={link.href}
-                onClick={() => setIsMobileMenuOpen(false)}
-                className={`text-base uppercase tracking-[0.25em] font-serif flex items-center justify-between transition-colors ${
-                  active ? "text-forest dark:text-emerald-400 font-semibold" : "text-noir-900 dark:text-offwhite"
-                }`}
-              >
-                <span>{link.name}</span>
-                <ArrowUpRight size={16} className={active ? "text-forest dark:text-emerald-400" : "text-noir-400"} />
-              </Link>
-            );
-          })}
-          <div className="pt-4 border-t border-black/10 dark:border-white/10 flex items-center justify-between">
-            <a
-              href="https://instagram.com/delapanbelas.project"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2 text-xs uppercase tracking-widest text-noir-500 dark:text-noir-400"
-            >
-              <InstagramIcon size={16} />
-              <span>@delapanbelas.project</span>
-            </a>
+        <>
+          <div
+            onClick={() => setIsMobileMenuOpen(false)}
+            className="md:hidden fixed inset-0 top-0 bg-black/50 backdrop-blur-xs -z-10"
+          />
+          <div className="md:hidden absolute top-full inset-x-0 bg-offwhite dark:bg-noir-950 border-b border-black/10 dark:border-white/10 px-5 py-6 flex flex-col space-y-4 shadow-2xl">
+            {navLinks.map((link) => {
+              const active = isActive(link.href);
+              return (
+                <Link
+                  key={link.name}
+                  href={link.href}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className={`text-base uppercase tracking-[0.22em] font-serif py-1.5 flex items-center justify-between border-b border-black/5 dark:border-white/5 transition-colors ${
+                    active ? "text-forest dark:text-emerald-400 font-semibold" : "text-noir-900 dark:text-offwhite"
+                  }`}
+                >
+                  <span>{link.name}</span>
+                  <ArrowUpRight size={16} className={active ? "text-forest dark:text-emerald-400" : "text-noir-400"} />
+                </Link>
+              );
+            })}
+
             <Link
-              href="/admin/login"
-              className="text-[10px] uppercase tracking-widest text-noir-500 dark:text-noir-400 hover:text-noir-900 dark:hover:text-white"
+              href="/contact"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="w-full inline-flex items-center justify-center gap-2 py-3 px-5 bg-forest text-white text-xs uppercase tracking-[0.22em] font-medium rounded-sm"
             >
-              Admin
+              <span>Inquire Date</span>
+              <ArrowUpRight size={14} />
             </Link>
+
+            <div className="pt-2 flex items-center justify-between">
+              <a
+                href="https://instagram.com/delapanbelas.project"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 text-xs uppercase tracking-widest text-noir-500 dark:text-noir-400"
+              >
+                <InstagramIcon size={16} />
+                <span>@delapanbelas.project</span>
+              </a>
+              <Link
+                href="/admin/login"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="text-[10px] uppercase tracking-widest text-noir-500 dark:text-noir-400 hover:text-noir-900 dark:hover:text-white"
+              >
+                Admin
+              </Link>
+            </div>
           </div>
-        </div>
+        </>
       )}
     </nav>
   );

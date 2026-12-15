@@ -127,10 +127,10 @@ export default function EditorialHero({
       onMouseLeave={() => setIsHovered(false)}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="relative w-full min-h-[92vh] md:min-h-screen flex flex-col justify-between pt-24 pb-12 px-6 md:px-12 overflow-hidden bg-offwhite dark:bg-noir-950 transition-colors duration-500 select-none"
+      className="relative w-full min-h-[88svh] md:min-h-screen flex flex-col justify-between pt-20 pb-6 sm:pt-24 sm:pb-12 px-5 sm:px-10 md:px-14 overflow-hidden bg-offwhite dark:bg-noir-950 transition-colors duration-500 select-none"
     >
-      {/* Background Hero Photography - 85% visual prominence */}
-      <div className="absolute inset-4 md:inset-8 top-20 md:top-24 rounded-none overflow-hidden z-0">
+      {/* Background Hero Photography - Full-bleed on mobile, framed on desktop */}
+      <div className="absolute inset-0 sm:inset-6 md:inset-8 sm:top-24 rounded-none overflow-hidden z-0">
         {activeSlides.map((item, idx) => (
           <div
             key={item.id || idx}
@@ -143,17 +143,17 @@ export default function EditorialHero({
               alt={item.title || "Delapan Belas Photography"}
               fill
               priority={idx === 0}
-              className="object-cover object-center filter brightness-[0.88] dark:brightness-[0.78]"
+              className="object-cover object-center filter brightness-[0.85] dark:brightness-[0.75]"
               sizes="100vw"
             />
             {/* Soft filmic gradient overlay */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/20" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/35 sm:from-black/80 sm:via-black/25 sm:to-black/20" />
           </div>
         ))}
 
         {/* Minimalist Desktop Navigation Arrows */}
         {total > 1 && (
-          <div className="absolute inset-y-0 inset-x-4 md:inset-x-8 flex items-center justify-between pointer-events-none z-10">
+          <div className="hidden sm:flex absolute inset-y-0 inset-x-4 md:inset-x-8 items-center justify-between pointer-events-none z-10">
             <button
               onClick={goToPrev}
               aria-label="Previous slide"
@@ -175,20 +175,20 @@ export default function EditorialHero({
       {/* Top spacer to align with navbar */}
       <div className="relative z-10" />
 
-      {/* Hero Content - Minimal Typography Overlay (15% text) */}
-      <div className="relative z-10 max-w-7xl mx-auto w-full text-white pb-6 md:pb-10">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
+      {/* Hero Content - Minimal Typography Overlay */}
+      <div className="relative z-10 max-w-7xl mx-auto w-full text-white pb-2 sm:pb-6 md:pb-10">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 md:gap-8">
           <div className="max-w-2xl">
             {/* Small uppercase category & metadata */}
-            <div className="flex items-center gap-3 mb-4">
-              <span className="w-2 h-2 rounded-full bg-forest-light dark:bg-emerald-400 animate-pulse shadow-[0_0_10px_rgba(13,112,92,0.8)]" />
-              <span className="font-mono text-[10px] md:text-xs tracking-[0.3em] uppercase text-white/90">
+            <div className="flex items-start sm:items-center gap-2.5 sm:gap-3 mb-3 sm:mb-4">
+              <span className="w-2 h-2 mt-1 sm:mt-0 flex-shrink-0 rounded-full bg-forest-light dark:bg-emerald-400 animate-pulse shadow-[0_0_10px_rgba(13,112,92,0.8)]" />
+              <span className="font-mono text-[10px] md:text-xs tracking-[0.2em] sm:tracking-[0.3em] uppercase text-white/90 leading-relaxed">
                 {current.category || "Fine Art"} {current.location ? `— ${current.location}` : ""} {current.title ? `(${current.title})` : ""}
               </span>
             </div>
 
             {/* Editorial Headline */}
-            <h1 className="font-serif text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-normal tracking-tight leading-[1.05] mb-5 text-white transition-opacity duration-500">
+            <h1 className="font-serif text-[34px] sm:text-6xl md:text-7xl lg:text-8xl font-normal tracking-tight leading-[1.08] sm:leading-[1.05] mb-3 sm:mb-5 text-white transition-opacity duration-500">
               {currentHeadline.includes(",") ? (
                 <>
                   {currentHeadline.split(",")[0]}, <br />
@@ -200,24 +200,24 @@ export default function EditorialHero({
             </h1>
 
             {/* Introductory description */}
-            <p className="text-sm md:text-base text-white/80 font-sans font-light max-w-lg leading-relaxed tracking-wide transition-opacity duration-500">
+            <p className="text-xs sm:text-sm md:text-base text-white/80 font-sans font-light max-w-lg leading-relaxed tracking-wide line-clamp-3 sm:line-clamp-none transition-opacity duration-500">
               {currentSubtitle}
             </p>
           </div>
 
           {/* Action CTAs */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+          <div className="grid grid-cols-2 sm:flex sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-4 pt-1 sm:pt-0">
             <Link
               href={currentCtaLink}
-              className="group inline-flex items-center justify-center gap-3 px-8 py-4 bg-white text-noir-950 hover:bg-forest hover:text-white text-xs uppercase tracking-[0.25em] font-medium transition-all duration-300 shadow-xl shadow-black/30"
+              className="group inline-flex items-center justify-center gap-2 sm:gap-3 px-3 sm:px-8 py-3.5 sm:py-4 bg-white text-noir-950 hover:bg-forest hover:text-white text-[10px] sm:text-xs uppercase tracking-[0.16em] sm:tracking-[0.25em] font-medium transition-all duration-300 shadow-xl shadow-black/30 whitespace-nowrap"
             >
               <span>{currentCtaText}</span>
-              <ArrowUpRight size={15} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+              <ArrowUpRight size={14} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform flex-shrink-0" />
             </Link>
 
             <Link
               href="/contact"
-              className="inline-flex items-center justify-center px-8 py-4 border border-white/40 hover:border-forest-light hover:bg-forest/20 text-white text-xs uppercase tracking-[0.25em] font-medium backdrop-blur-sm transition-all duration-300"
+              className="inline-flex items-center justify-center px-3 sm:px-8 py-3.5 sm:py-4 border border-white/40 hover:border-forest-light hover:bg-forest/20 text-white text-[10px] sm:text-xs uppercase tracking-[0.16em] sm:tracking-[0.25em] font-medium backdrop-blur-sm transition-all duration-300 whitespace-nowrap"
             >
               <span>Inquire Date</span>
             </Link>
@@ -225,50 +225,67 @@ export default function EditorialHero({
         </div>
 
         {/* Slideshow index indicators & interactive controls */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between pt-8 border-t border-white/20 mt-8 gap-4 text-xs font-mono tracking-widest text-white/70">
-          <div className="flex items-center gap-4">
-            {/* Slide Index & Progress Bar with Dark Green accent */}
-            <div className="flex items-center gap-3">
-              <span className="text-forest-light dark:text-emerald-400 font-semibold">0{currentIndex + 1}</span>
-              <div className="w-20 md:w-28 h-[2px] bg-white/30 relative overflow-hidden rounded-full">
+        <div className="flex items-center justify-between pt-4 sm:pt-8 border-t border-white/20 mt-5 sm:mt-8 gap-3 text-xs font-mono tracking-widest text-white/70">
+          <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
+            {/* Slide Index & Progress Bar */}
+            <div className="flex items-center gap-2.5 sm:gap-3">
+              <span className="text-emerald-400 font-semibold text-[11px] sm:text-xs">0{currentIndex + 1}</span>
+              <div className="w-14 sm:w-20 md:w-28 h-[2px] bg-white/30 relative overflow-hidden rounded-full">
                 <div
                   className="absolute top-0 left-0 bottom-0 bg-gradient-to-r from-forest to-emerald-400 transition-all duration-500 rounded-full shadow-[0_0_8px_rgba(0,83,67,0.7)]"
                   style={{ width: `${((currentIndex + 1) / total) * 100}%` }}
                 />
               </div>
-              <span>0{total}</span>
+              <span className="text-[11px] sm:text-xs">0{total}</span>
             </div>
 
             {/* Direct Slide Dots / Selectors */}
             {total > 1 && (
-              <div className="flex items-center gap-1.5 ml-2">
+              <div className="flex items-center gap-1.5">
                 {activeSlides.map((_, sIdx) => (
                   <button
                     key={sIdx}
                     onClick={() => goToSlide(sIdx)}
                     title={`Slide ${sIdx + 1}`}
+                    aria-label={`Go to slide ${sIdx + 1}`}
                     className={`h-1.5 rounded-full transition-all ${
-                      sIdx === currentIndex ? "w-6 bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]" : "w-1.5 bg-white/40 hover:bg-white/70"
+                      sIdx === currentIndex ? "w-5 sm:w-6 bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]" : "w-1.5 bg-white/40 hover:bg-white/70"
                     }`}
                   />
                 ))}
               </div>
             )}
-
-            {/* Play / Pause Toggle */}
-            {total > 1 && (
-              <button
-                onClick={() => setIsPlaying(!isPlaying)}
-                className="p-1 hover:text-white transition-colors ml-1"
-                title={isPlaying ? "Pause autoplay" : "Resume autoplay"}
-                aria-label={isPlaying ? "Pause autoplay" : "Resume autoplay"}
-              >
-                {isPlaying ? <Pause size={12} /> : <Play size={12} />}
-              </button>
-            )}
           </div>
 
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-2 sm:gap-4">
+            {/* Compact Mobile Arrows + Play/Pause */}
+            {total > 1 && (
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={goToPrev}
+                  aria-label="Previous slide"
+                  className="sm:hidden p-1.5 rounded-full bg-white/10 text-white/80 hover:text-white"
+                >
+                  <ChevronLeft size={14} />
+                </button>
+                <button
+                  onClick={() => setIsPlaying(!isPlaying)}
+                  className="p-1.5 hover:text-white transition-colors"
+                  title={isPlaying ? "Pause autoplay" : "Resume autoplay"}
+                  aria-label={isPlaying ? "Pause autoplay" : "Resume autoplay"}
+                >
+                  {isPlaying ? <Pause size={12} /> : <Play size={12} />}
+                </button>
+                <button
+                  onClick={goToNext}
+                  aria-label="Next slide"
+                  className="sm:hidden p-1.5 rounded-full bg-white/10 text-white/80 hover:text-white"
+                >
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+            )}
+
             <span className="hidden lg:inline text-[10px] text-white/50 uppercase tracking-[0.2em]">
               Drag or use arrows to navigate
             </span>

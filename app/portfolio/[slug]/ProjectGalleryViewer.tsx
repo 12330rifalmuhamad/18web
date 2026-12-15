@@ -36,15 +36,15 @@ export default function ProjectGalleryViewer({ coverImage, title, images }: Prop
   };
 
   return (
-    <div className="space-y-24">
+    <div className="space-y-14 md:space-y-24">
       {/* 1. Large Curated Diptych / Editorial Layout */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between pb-2 border-b border-black/10 dark:border-white/10">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 pb-2 border-b border-black/10 dark:border-white/10">
           <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-noir-400">
             Selected Plates & Diptychs
           </span>
           <span className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400">
-            Click image to inspect in full-resolution
+            Tap image to inspect in full-resolution
           </span>
         </div>
 

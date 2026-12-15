@@ -17,10 +17,10 @@ export default async function ServicesPage() {
       <CustomCursor />
       <Navbar />
 
-      <main className="flex-grow pt-32 pb-24 px-6 md:px-12">
+      <main className="flex-grow pt-24 sm:pt-28 md:pt-32 pb-16 sm:pb-24 px-4 sm:px-6 md:px-12">
         <div className="max-w-7xl mx-auto">
           {/* Header */}
-          <div className="max-w-3xl mb-16">
+          <div className="max-w-3xl mb-10 md:mb-16">
             <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-forest dark:text-emerald-400 block mb-3 font-medium">
               Offerings & Commissions
             </span>
@@ -34,7 +34,7 @@ export default async function ServicesPage() {
           </div>
 
           {/* Visual Cards Grid for Services */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-24">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8 mb-16 md:mb-24">
             {services.map((service, idx) => (
               <div
                 key={service.id}
@@ -55,9 +55,9 @@ export default async function ServicesPage() {
                 </div>
 
                 {/* Content */}
-                <div className="p-8 flex-1 flex flex-col justify-between">
+                <div className="p-5 sm:p-8 flex-1 flex flex-col justify-between">
                   <div>
-                    <div className="flex items-baseline justify-between gap-4 mb-2">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
                       <h3 className="font-serif text-2xl text-noir-900 dark:text-offwhite font-normal group-hover:text-forest dark:group-hover:text-emerald-400 transition-colors">
                         {service.name}
                       </h3>
@@ -102,7 +102,7 @@ export default async function ServicesPage() {
           </div>
 
           {/* Custom Commission Banner */}
-          <div className="p-10 md:p-16 border border-forest/20 dark:border-forest/30 bg-gradient-to-b from-forest/[0.04] to-offwhite-alt dark:from-forest-surface/40 dark:to-noir-900 text-center max-w-4xl mx-auto shadow-sm">
+          <div className="p-6 sm:p-10 md:p-16 border border-forest/20 dark:border-forest/30 bg-gradient-to-b from-forest/[0.04] to-offwhite-alt dark:from-forest-surface/40 dark:to-noir-900 text-center max-w-4xl mx-auto shadow-sm">
             <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-forest dark:text-emerald-400 block mb-3 font-medium">
               Bespoke Inquiries
             </span>
