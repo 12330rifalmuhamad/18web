@@ -154,6 +154,7 @@ export default function EditorialScatterGrid({
                 src={photo.url}
                 alt={photo.title}
                 fill
+                quality={90}
                 sizes="(max-width: 1200px) 30vw, 25vw"
                 className="object-cover transition-transform duration-700 group-hover:scale-110"
               />
@@ -186,6 +187,7 @@ export default function EditorialScatterGrid({
                 src={photo.url}
                 alt={photo.title}
                 fill
+                quality={90}
                 sizes="(max-width: 640px) 50vw, 33vw"
                 className="object-cover transition-transform duration-500 group-hover:scale-105"
               />

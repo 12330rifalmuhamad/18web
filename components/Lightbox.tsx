@@ -156,6 +156,7 @@ export default function Lightbox({
             alt={currentImage.caption || "Fine art photograph"}
             fill
             sizes="100vw"
+            quality={95}
             priority
             className="object-contain duration-300 transition-opacity"
           />

@@ -53,8 +53,9 @@ export default async function ProjectDetailPage({
               alt={project.title}
               fill
               priority
-              sizes="100vw"
-              className="object-cover object-center filter brightness-[0.92]"
+              quality={95}
+              sizes="(max-width: 768px) 700px, 100vw"
+              className="object-cover object-center filter brightness-[0.94]"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
 

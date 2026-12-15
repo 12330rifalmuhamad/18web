@@ -134,20 +134,22 @@ export default function EditorialHero({
         {activeSlides.map((item, idx) => (
           <div
             key={item.id || idx}
-            className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
-              idx === currentIndex ? "opacity-100 scale-100" : "opacity-0 scale-105 pointer-events-none"
-            } transition-transform duration-10000`}
+            className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${
+              idx === currentIndex ? "opacity-100" : "opacity-0 pointer-events-none"
+            }`}
           >
             <Image
               src={item.url}
               alt={item.title || "Delapan Belas Photography"}
               fill
               priority={idx === 0}
-              className="object-cover object-center filter brightness-[0.85] dark:brightness-[0.75]"
-              sizes="100vw"
+              loading="eager"
+              quality={95}
+              className="object-cover object-center filter brightness-[0.94] dark:brightness-[0.85]"
+              sizes="(max-width: 768px) 700px, 100vw"
             />
             {/* Soft filmic gradient overlay */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/35 sm:from-black/80 sm:via-black/25 sm:to-black/20" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-black/25 sm:from-black/75 sm:via-black/15 sm:to-black/15" />
           </div>
         ))}
 

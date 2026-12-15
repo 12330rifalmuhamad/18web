@@ -60,6 +60,7 @@ export default function SelectedProjects({ projects }: { projects: Project[] }) 
                         src={project.coverImage}
                         alt={project.title}
                         fill
+                        quality={90}
                         sizes="(max-width: 1024px) 100vw, 66vw"
                         className="object-cover transition-transform duration-1000 ease-out group-hover:scale-105"
                       />
