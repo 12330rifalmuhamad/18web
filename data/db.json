@@ -508,19 +508,6 @@
   ],
   "inquiries": [
     {
-      "id": "inq-1",
-      "name": "Aurelia Santoso",
-      "email": "aurelia.s@gmail.com",
-      "whatsapp": "+6281234567890",
-      "service": "Wedding Photography",
-      "eventDate": "2025-08-16",
-      "eventLocation": "Plataran Menteng, Jakarta",
-      "budget": "$2,000 - $3,500",
-      "message": "We love Delapan Belas editorial and cinematic style for our upcoming traditional & modern hybrid wedding.",
-      "status": "new",
-      "createdAt": "2026-11-19T09:54:24.102Z"
-    },
-    {
       "id": "inq-2",
       "name": "Dimas Pratama",
       "email": "dimas.p@studio.id",
@@ -530,8 +517,167 @@
       "eventLocation": "Universitas Singaperbangsa Karawang (UNSIKA)",
       "budget": "$350 - $600",
       "message": "Looking for an editorial graduation session for my master's degree with my close colleagues.",
-      "status": "contacted",
-      "createdAt": "2026-11-16T09:54:24.102Z"
+      "status": "confirmed",
+      "createdAt": "2026-11-16T09:54:24.102Z",
+      "estimatedValue": 750000
+    }
+  ],
+  "invoices": [
+    {
+      "id": "inv-1797600711264",
+      "invoiceNumber": "INV18/2026/11/1801",
+      "clientName": "PT INSPIRA GLOBAL KARYA",
+      "clientEmail": "",
+      "clientWhatsapp": "09854",
+      "clientAddress": "",
+      "serviceName": "Layanan Dokumentasi Studio",
+      "eventDate": "",
+      "issueDate": "2026-12-18",
+      "dueDate": "2026-12-18",
+      "items": [
+        {
+          "id": "pdf-item-1797600678581-1",
+          "title": "Layanan Dokumentasi Studio",
+          "description": "Diimpor dari 0-4746191565764037967.pdf",
+          "qty": 1,
+          "unitPrice": 4000000
+        }
+      ],
+      "subtotal": 4000000,
+      "discount": 0,
+      "taxPercent": 0,
+      "total": 4000000,
+      "paidAmount": 0,
+      "status": "paid",
+      "paymentMethod": "Transfer Bank",
+      "notes": "Diimpor dari PDF (0-4746191565764037967.pdf)",
+      "createdAt": "2026-12-18T13:31:51.266Z"
+    },
+    {
+      "id": "inv-1797600456380",
+      "invoiceNumber": "INV18/2026/09/009",
+      "clientName": " PT INSPIRA GLOBAL KARYA",
+      "clientEmail": "",
+      "clientWhatsapp": "083806123055",
+      "clientAddress": "",
+      "serviceName": "Layanan Dokumentasi Studio",
+      "eventDate": "",
+      "issueDate": "2026-12-18",
+      "dueDate": "2026-12-18",
+      "items": [
+        {
+          "id": "pdf-item-1797600412327-1",
+          "qty": 1,
+          "title": "Layanan Dokumentasi Studio",
+          "unitPrice": 3500000,
+          "description": "Diimpor dari INV-18:2026:09:009 - PT INSPIRA GLOBAL KARYA.pdf"
+        }
+      ],
+      "subtotal": 3500000,
+      "discount": 0,
+      "taxPercent": 0,
+      "total": 3500000,
+      "paidAmount": 3500000,
+      "status": "paid",
+      "paymentMethod": "Transfer Bank",
+      "notes": "Diimpor dari PDF (INV-18:2026:09:009 - PT INSPIRA GLOBAL KARYA.pdf)",
+      "createdAt": "2026-12-18T13:27:36.382Z"
+    }
+  ],
+  "jobs": [
+    {
+      "title": "Layanan Dokumentasi Studio —  PT INSPIRA GLOBAL KARYA",
+      "clientName": " PT INSPIRA GLOBAL KARYA",
+      "clientWhatsapp": "083806123055",
+      "invoiceId": "inv-1797600456380",
+      "category": "Shooting",
+      "eventDate": "2026-12-18",
+      "startTime": "09:00",
+      "endTime": "16:00",
+      "deadline": "",
+      "location": "",
+      "stage": "done",
+      "priority": "high",
+      "assignee": "Tim Delapan Belas",
+      "deliverableUrl": "",
+      "notes": "Referensi Invoice: INV18/2026/09/009\nRincian Paket:\n• Layanan Dokumentasi Studio (Diimpor dari INV-18:2026:09:009 - PT INSPIRA GLOBAL KARYA.pdf) x1",
+      "checklist": [
+        {
+          "id": "chk-inv-1797600993099-0",
+          "label": "Konfirmasi lokasi & jadwal dengan klien",
+          "done": false
+        },
+        {
+          "id": "chk-inv-1797600993099-1",
+          "label": "Persiapan kamera, lensa, baterai & memory card",
+          "done": false
+        },
+        {
+          "id": "chk-inv-1797600993099-2",
+          "label": "Backup file RAW ke storage studio",
+          "done": false
+        },
+        {
+          "id": "chk-inv-1797600993099-3",
+          "label": "Seleksi & color grading selesai",
+          "done": false
+        },
+        {
+          "id": "chk-inv-1797600993099-4",
+          "label": "Kirim hasil akhir ke klien",
+          "done": false
+        }
+      ],
+      "order": 0,
+      "id": "job-1797600993099",
+      "createdAt": "2026-12-18T13:36:33.099Z"
+    },
+    {
+      "title": "Layanan Dokumentasi Studio — PT INSPIRA GLOBAL KARYA",
+      "clientName": "PT INSPIRA GLOBAL KARYA",
+      "clientWhatsapp": "09854",
+      "invoiceId": "inv-1797600711264",
+      "category": "Shooting",
+      "eventDate": "2026-12-18",
+      "startTime": "09:00",
+      "endTime": "16:00",
+      "deadline": "",
+      "location": "",
+      "stage": "done",
+      "priority": "high",
+      "assignee": "Tim Delapan Belas",
+      "deliverableUrl": "",
+      "notes": "Referensi Invoice: INV18/2026/11/1801\nRincian Paket:\n• Layanan Dokumentasi Studio (Diimpor dari 0-4746191565764037967.pdf) x1",
+      "checklist": [
+        {
+          "id": "chk-inv-1797600993096-0",
+          "label": "Konfirmasi lokasi & jadwal dengan klien",
+          "done": false
+        },
+        {
+          "id": "chk-inv-1797600993096-1",
+          "label": "Persiapan kamera, lensa, baterai & memory card",
+          "done": false
+        },
+        {
+          "id": "chk-inv-1797600993096-2",
+          "label": "Backup file RAW ke storage studio",
+          "done": false
+        },
+        {
+          "id": "chk-inv-1797600993096-3",
+          "label": "Seleksi & color grading selesai",
+          "done": false
+        },
+        {
+          "id": "chk-inv-1797600993096-4",
+          "label": "Kirim hasil akhir ke klien",
+          "done": false
+        }
+      ],
+      "order": 0,
+      "id": "job-1797600993096",
+      "createdAt": "2026-12-18T13:36:33.096Z"
     }
   ],
   "settings": {
@@ -690,6 +836,10 @@
     "operatingHours": "Monday — Friday: 09:00 – 18:00 WIB",
     "rightClickProtection": false,
     "enableCustomCursor": true,
-    "defaultTheme": "light"
+    "defaultTheme": "light",
+    "bankName": "BCA",
+    "bankAccountNumber": "",
+    "bankAccountHolder": "Delapan Belas Studio",
+    "invoiceTerms": "Down payment (DP) 30% diperlukan untuk mengunci tanggal. Pelunasan maksimal H-3 sebelum acara atau sebelum pengiriman hasil akhir."
   }
 }

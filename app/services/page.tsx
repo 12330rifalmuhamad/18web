@@ -57,13 +57,10 @@ export default async function ServicesPage() {
                 {/* Content */}
                 <div className="p-5 sm:p-8 flex-1 flex flex-col justify-between">
                   <div>
-                    <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+                    <div className="mb-2">
                       <h3 className="font-serif text-2xl text-noir-900 dark:text-offwhite font-normal group-hover:text-forest dark:group-hover:text-emerald-400 transition-colors">
                         {service.name}
                       </h3>
-                      <span className="font-mono text-xs text-forest dark:text-emerald-400 font-semibold">
-                        {service.price}
-                      </span>
                     </div>
 
                     <p className="text-[11px] uppercase tracking-wider font-mono text-noir-400 mb-4">
@@ -89,13 +86,18 @@ export default async function ServicesPage() {
                   </div>
 
                   {/* Inquiry Button */}
-                  <Link
-                    href={`/contact?service=${encodeURIComponent(service.name)}`}
-                    className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 border border-forest/30 dark:border-forest/40 text-noir-900 dark:text-offwhite text-xs uppercase tracking-[0.2em] font-medium hover:bg-forest hover:text-white hover:border-forest dark:hover:bg-forest dark:hover:text-white transition-all duration-300"
-                  >
-                    <span>Inquire Package</span>
-                    <ArrowUpRight size={13} className="text-forest dark:text-emerald-400" />
-                  </Link>
+                  <div className="space-y-2.5">
+                    <span className="block text-center text-[10px] font-mono uppercase tracking-[0.2em] text-noir-400">
+                      Custom Quotation Available
+                    </span>
+                    <Link
+                      href={`/contact?service=${encodeURIComponent(service.name)}`}
+                      className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 border border-forest/30 dark:border-forest/40 text-noir-900 dark:text-offwhite text-xs uppercase tracking-[0.2em] font-medium hover:bg-forest hover:text-white hover:border-forest dark:hover:bg-forest dark:hover:text-white transition-all duration-300"
+                    >
+                      <span>Contact Us</span>
+                      <ArrowUpRight size={13} className="text-forest dark:text-emerald-400" />
+                    </Link>
+                  </div>
                 </div>
               </div>
             ))}
@@ -116,7 +118,7 @@ export default async function ServicesPage() {
               href="/contact?service=Custom%20Commission"
               className="inline-flex items-center gap-2 px-8 py-3.5 bg-forest text-white text-xs uppercase tracking-[0.25em] font-medium hover:bg-forest-light transition-colors shadow-md shadow-forest/20"
             >
-              <span>Consult Concierge</span>
+              <span>Contact Us</span>
               <ArrowUpRight size={14} />
             </Link>
           </div>

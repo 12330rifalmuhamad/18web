@@ -66,18 +66,70 @@ model Service {
 }
 
 model Inquiry {
-  id            String   @id @default(cuid())
-  name          String
-  email         String
-  whatsapp      String
-  service       String
-  eventDate     String
-  eventLocation String
-  budget        String
-  message       String   @db.Text
-  status        String   @default("new")
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id             String   @id @default(cuid())
+  name           String
+  email          String
+  whatsapp       String
+  service        String
+  eventDate      String
+  eventLocation  String
+  budget         String
+  message        String   @db.Text
+  status         String   @default("new")
+  notes          String?  @db.Text
+  estimatedValue Int      @default(0)
+  followUpDate   String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Invoice {
+  id             String   @id @default(cuid())
+  invoiceNumber  String   @unique
+  inquiryId      String?
+  clientName     String
+  clientEmail    String
+  clientWhatsapp String
+  clientAddress  String?
+  serviceName    String
+  eventDate      String?
+  issueDate      String
+  dueDate        String
+  items          Json
+  subtotal       Int
+  discount       Int      @default(0)
+  taxPercent     Int      @default(0)
+  total          Int
+  paidAmount     Int      @default(0)
+  status         String   @default("draft")
+  paymentMethod  String?
+  notes          String?  @db.Text
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model StudioJob {
+  id             String   @id @default(cuid())
+  title          String
+  clientName     String
+  clientWhatsapp String?  @default("")
+  inquiryId      String?
+  invoiceId      String?
+  category       String   @default("Shooting")
+  eventDate      String
+  startTime      String?  @default("09:00")
+  endTime        String?  @default("17:00")
+  deadline       String?  @default("")
+  location       String?  @default("")
+  stage          String   @default("todo")
+  priority       String   @default("medium")
+  assignee       String?  @default("Tim Delapan Belas")
+  deliverableUrl String?  @default("")
+  notes          String?  @db.Text
+  checklist      Json?
+  order          Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 }
 
 model HeroSlide {
@@ -135,6 +187,10 @@ model WebsiteSettings {
   rightClickProtection Boolean  @default(false)
   enableCustomCursor   Boolean  @default(true)
   defaultTheme         String   @default("light")
+  bankName             String?  @default("BCA")
+  bankAccountNumber    String?  @default("")
+  bankAccountHolder    String?  @default("Delapan Belas Studio")
+  invoiceTerms         String?  @db.Text
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
 }

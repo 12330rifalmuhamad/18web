@@ -128,12 +128,12 @@ export async function uploadToCloudinary(
 
   const uploadResponse = Buffer.isBuffer(fileInput)
     ? await new Promise<any>((resolve, reject) => {
-        const stream = cloudinary.uploader.upload_stream(options, (error, result) => {
-          if (error || !result) return reject(error || new Error("Cloudinary upload stream failed"));
-          resolve(result);
-        });
-        stream.end(fileInput);
-      })
+      const stream = cloudinary.uploader.upload_stream(options, (error, result) => {
+        if (error || !result) return reject(error || new Error("Cloudinary upload stream failed"));
+        resolve(result);
+      });
+      stream.end(fileInput);
+    })
     : await cloudinary.uploader.upload(fileInput, options);
 
   return {

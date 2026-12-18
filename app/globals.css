@@ -106,3 +106,36 @@ img {
     transition: width 0.2s ease, height 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
   }
 }
+
+/* Clean PDF / Print rules for Admin Invoice Preview */
+@page {
+  size: A4;
+  margin: 10mm;
+}
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #101010 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .no-print,
+  aside,
+  nav {
+    display: none !important;
+  }
+  .invoice-modal-backdrop {
+    position: static !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+  .invoice-modal-card {
+    box-shadow: none !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+  .invoice-printable-area {
+    padding: 6mm 8mm !important;
+  }
+}

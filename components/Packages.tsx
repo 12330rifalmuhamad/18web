@@ -111,13 +111,13 @@ export default function Packages() {
                   {tier.description}
                 </p>
 
-                {/* Price */}
-                <div className="flex items-baseline gap-1 mb-8 border-b border-forest-900/40 pb-6">
-                  <span className="text-4xl md:text-5xl font-serif font-extrabold text-gold tracking-tight">
-                    {tier.price}
+                {/* Custom Quote Indicator (No fixed public price) */}
+                <div className="flex items-baseline gap-2 mb-8 border-b border-forest-900/40 pb-6">
+                  <span className="text-xl md:text-2xl font-serif font-semibold text-gold tracking-tight">
+                    By Consultation
                   </span>
-                  <span className="text-xs text-forest-400 font-sans tracking-widest uppercase ml-1">
-                    / Package
+                  <span className="text-[11px] text-forest-400 font-sans tracking-widest uppercase">
+                    / Custom Quote
                   </span>
                 </div>
 
@@ -146,16 +146,14 @@ export default function Packages() {
 
               {/* CTA Button */}
               <a
-                href={`https://wa.me/+6283806123055?text=${encodeURIComponent(tier.whatsappMsg)}`}
-                target="_blank"
-                rel="noopener noreferrer"
+                href="/contact"
                 className={`w-full py-3.5 rounded-full font-semibold tracking-widest uppercase transition-all duration-300 text-center text-xs flex items-center justify-center gap-2 ${
                   tier.featured
                     ? "bg-gold hover:bg-gold-hover text-forest-950 shadow-lg shadow-gold/25"
                     : "bg-forest-900 border border-forest-800 text-cream-100 hover:bg-gold hover:text-forest-950 hover:border-gold"
                 }`}
               >
-                {tier.ctaText}
+                Contact Us
                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
                 </svg>

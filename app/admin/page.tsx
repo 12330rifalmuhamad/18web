@@ -12,7 +12,6 @@ import {
   Briefcase,
   CalendarCheck,
   Settings,
-  BarChart3,
   User,
   Plus,
   Trash2,
@@ -48,10 +47,16 @@ import {
   Search,
   AlertCircle,
   Loader2,
-  Menu
+  Menu,
+  Calendar,
+  Kanban
 } from "lucide-react";
 import DelapanBelasLogo from "@/components/DelapanBelasLogo";
-import { Project, Service, Category, Inquiry, WebsiteSettings, GalleryImage, HeroSlide, ScatterItem } from "@/lib/types";
+import CrmPanel from "@/components/admin/CrmPanel";
+import InvoicesPanel from "@/components/admin/InvoicesPanel";
+import ScheduleCalendarPanel from "@/components/admin/ScheduleCalendarPanel";
+import JobsBoardPanel from "@/components/admin/JobsBoardPanel";
+import { Project, Service, Category, Inquiry, Invoice, StudioJob, WebsiteSettings, GalleryImage, HeroSlide, ScatterItem } from "@/lib/types";
 
 interface CloudinaryAsset {
   public_id: string;
@@ -73,8 +78,10 @@ export default function AdminDashboardPage() {
     | "services"
     | "categories"
     | "inquiries"
+    | "schedule"
+    | "jobs"
+    | "invoices"
     | "settings"
-    | "analytics"
   >("overview");
 
   // Page editor sub-tab
@@ -85,6 +92,10 @@ export default function AdminDashboardPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [services, setServices] = useState<Service[]>([]);
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
+  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [jobs, setJobs] = useState<StudioJob[]>([]);
+  const [nextInvoiceNumber, setNextInvoiceNumber] = useState("INV-18/2026/12/001");
+  const [invoiceDraftLead, setInvoiceDraftLead] = useState<Inquiry | null>(null);
   const [settings, setSettings] = useState<WebsiteSettings | null>(null);
 
   // Cloudinary assets state
@@ -207,11 +218,13 @@ export default function AdminDashboardPage() {
         return;
       }
 
-      const [pRes, cRes, sRes, iRes, setRes] = await Promise.all([
+      const [pRes, cRes, sRes, iRes, invRes, jobRes, setRes] = await Promise.all([
         fetch("/api/projects").then((r) => r.json()),
         fetch("/api/categories").then((r) => r.json()),
         fetch("/api/services").then((r) => r.json()),
         fetch("/api/inquiries").then((r) => r.json()),
+        fetch("/api/invoices").then((r) => r.json()),
+        fetch("/api/jobs").then((r) => r.json()),
         fetch("/api/settings").then((r) => r.json()),
       ]);
 
@@ -224,6 +237,11 @@ export default function AdminDashboardPage() {
       if (cRes.success) setCategories(cRes.data);
       if (sRes.success) setServices(sRes.data);
       if (iRes.success) setInquiries(iRes.data);
+      if (invRes.success) {
+        setInvoices(invRes.data || []);
+        if (invRes.nextInvoiceNumber) setNextInvoiceNumber(invRes.nextInvoiceNumber);
+      }
+      if (jobRes.success) setJobs(jobRes.data || []);
       if (setRes.success) setSettings(setRes.data);
     } catch (err) {
       console.error("Admin load error:", err);
@@ -778,7 +796,7 @@ export default function AdminDashboardPage() {
           }
           try {
             localStorage.setItem("delapanbelas-theme", data.data.defaultTheme);
-          } catch {}
+          } catch { }
         }
       } else {
         showToast("error", data.error || "Gagal menyimpan pengaturan.");
@@ -879,22 +897,6 @@ export default function AdminDashboardPage() {
       images: p.images || [],
     });
     setIsEditingProject(true);
-  };
-
-  // Inquiry operations
-  const handleUpdateInquiryStatus = async (id: string, status: Inquiry["status"]) => {
-    await fetch("/api/inquiries", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, status }),
-    });
-    fetchData();
-  };
-
-  const handleDeleteInquiry = async (id: string) => {
-    if (!confirm("Delete this inquiry record?")) return;
-    await fetch(`/api/inquiries?id=${id}`, { method: "DELETE" });
-    fetchData();
   };
 
   // Gallery Management: Add photo to project
@@ -1025,11 +1027,10 @@ export default function AdminDashboardPage() {
       {/* Floating Toast Notification */}
       {toast && (
         <div
-          className={`fixed bottom-5 right-5 z-[80] max-w-md px-4 py-3 shadow-2xl border flex items-center gap-3 text-xs font-sans transition-all ${
-            toast.type === "success"
+          className={`fixed bottom-5 right-5 z-[80] max-w-md px-4 py-3 shadow-2xl border flex items-center gap-3 text-xs font-sans transition-all ${toast.type === "success"
               ? "bg-forest text-white border-forest-light"
               : "bg-red-600 text-white border-red-400"
-          }`}
+            }`}
         >
           {toast.type === "success" ? (
             <CheckCircle2 size={16} className="flex-shrink-0" />
@@ -1063,7 +1064,7 @@ export default function AdminDashboardPage() {
                     const next = isCurrentlyDark ? "light" : "dark";
                     if (next === "dark") document.documentElement.classList.add("dark");
                     else document.documentElement.classList.remove("dark");
-                    try { localStorage.setItem("delapanbelas-theme", next); } catch {}
+                    try { localStorage.setItem("delapanbelas-theme", next); } catch { }
                   }}
                   className="p-1.5 rounded text-noir-400 hover:text-noir-900 dark:hover:text-white transition-colors"
                   title="Toggle Admin Theme (Light / Dark)"
@@ -1094,47 +1095,89 @@ export default function AdminDashboardPage() {
             </span>
           </div>
 
-          {/* Navigation Tabs */}
-          <nav className={`${mobileSidebarOpen ? "block mt-4 pt-4 border-t border-black/10 dark:border-white/10" : "hidden"} md:block space-y-1`}>
+          {/* Navigation Tabs - Grouped cleanly for ease of use */}
+          <nav className={`${mobileSidebarOpen ? "block mt-4 pt-4 border-t border-black/10 dark:border-white/10" : "hidden"} md:block space-y-5`}>
             {[
-              { id: "overview", label: "Overview", icon: LayoutDashboard },
-              { id: "cloudinary", label: "Cloudinary 18web", icon: Cloud, badge: cloudinaryAssets.length },
-              { id: "pages", label: "Manage All Pages", icon: Layers },
-              { id: "portfolio", label: "Portfolio Works", icon: FolderKanban },
-              { id: "gallery", label: "Gallery Photos", icon: Images },
-              { id: "services", label: "Services & Pricing", icon: Briefcase },
-              { id: "categories", label: "Categories", icon: Tags },
-              { id: "inquiries", label: "Client Inquiries", icon: CalendarCheck, badge: inquiries.filter((i) => i.status === "new").length },
-              { id: "analytics", label: "Analytics", icon: BarChart3 },
-              { id: "settings", label: "Settings & Logo", icon: Settings },
-            ].map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => {
-                    setActiveTab(tab.id as typeof activeTab);
-                    setMobileSidebarOpen(false);
-                  }}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 text-xs font-sans uppercase tracking-[0.15em] transition-all rounded-sm ${
-                    isActive
-                      ? "bg-noir-900 text-offwhite dark:bg-offwhite dark:text-noir-900 font-medium shadow-sm"
-                      : "text-noir-500 hover:bg-black/5 dark:hover:bg-white/5 dark:text-noir-400 hover:text-noir-900 dark:hover:text-white"
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <Icon size={15} />
-                    <span>{tab.label}</span>
-                  </div>
-                  {tab.badge !== undefined && tab.badge > 0 && (
-                    <span className="px-1.5 py-0.5 rounded-full bg-forest text-white text-[9px] font-mono">
-                      {tab.badge}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
+              {
+                group: "Bisnis & CRM",
+                items: [
+                  { id: "overview", label: "Ringkasan", icon: LayoutDashboard },
+                  {
+                    id: "inquiries",
+                    label: "CRM & Klien",
+                    icon: CalendarCheck,
+                    badge: inquiries.filter((i) => i.status === "new").length,
+                  },
+                  {
+                    id: "schedule",
+                    label: "Kalender Schedule",
+                    icon: Calendar,
+                  },
+                  {
+                    id: "jobs",
+                    label: "List Job (PM)",
+                    icon: Kanban,
+                    badge: jobs.filter((j) => j.stage !== "done").length,
+                  },
+                  {
+                    id: "invoices",
+                    label: "Invoice & Tagihan",
+                    icon: FileText,
+                    badge: invoices.filter((inv) => inv.status === "sent" || inv.status === "partial_paid" || inv.status === "overdue").length,
+                  },
+                ],
+              },
+              {
+                group: "Konten Website",
+                items: [
+                  { id: "pages", label: "Halaman Web", icon: Layers },
+                  { id: "portfolio", label: "Portofolio", icon: FolderKanban },
+                  { id: "gallery", label: "Galeri Foto", icon: Images },
+                  { id: "cloudinary", label: "Media Cloudinary", icon: Cloud, badge: cloudinaryAssets.length },
+                  { id: "services", label: "Layanan Studio", icon: Briefcase },
+                ],
+              },
+              {
+                group: "Pengaturan",
+                items: [
+                  { id: "categories", label: "Kategori", icon: Tags },
+                  { id: "settings", label: "Pengaturan & Bank", icon: Settings },
+                ],
+              },
+            ].map((section) => (
+              <div key={section.group} className="space-y-1">
+                <span className="px-3 text-[9px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-1.5">
+                  {section.group}
+                </span>
+                {section.items.map((tab) => {
+                  const Icon = tab.icon;
+                  const isActive = activeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      onClick={() => {
+                        setActiveTab(tab.id as typeof activeTab);
+                        setMobileSidebarOpen(false);
+                      }}
+                      className={`w-full flex items-center justify-between px-3 py-2 text-xs font-sans tracking-wide transition-all rounded-sm ${isActive
+                          ? "bg-noir-900 text-offwhite dark:bg-offwhite dark:text-noir-900 font-medium shadow-sm"
+                          : "text-noir-600 hover:bg-black/5 dark:hover:bg-white/5 dark:text-noir-300 hover:text-noir-900 dark:hover:text-white"
+                        }`}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <Icon size={15} />
+                        <span>{tab.label}</span>
+                      </div>
+                      {tab.badge !== undefined && tab.badge > 0 && (
+                        <span className="px-1.5 py-0.5 rounded-full bg-forest text-white text-[9px] font-mono">
+                          {tab.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
 
             <div className="md:hidden pt-3 mt-3 border-t border-black/10 dark:border-white/10">
               <button
@@ -1164,97 +1207,181 @@ export default function AdminDashboardPage() {
       <main className="flex-1 p-4 sm:p-6 md:p-10 lg:p-12 overflow-y-auto">
         {/* 1. OVERVIEW TAB */}
         {activeTab === "overview" && (
-          <div className="space-y-10 max-w-6xl">
-            <div>
-              <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-noir-400 block mb-2">
-                delapanbelas.pro Executive Overview
-              </span>
-              <h1 className="font-serif text-3xl md:text-4xl font-light text-noir-900 dark:text-offwhite">
-                Studio Performance & Control Center
-              </h1>
+          <div className="space-y-8 max-w-6xl">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-black/10 dark:border-white/10">
+              <div>
+                <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-forest block mb-1">
+                  delapanbelas.pro Studio Workspace
+                </span>
+                <h1 className="font-serif text-3xl md:text-4xl font-light text-noir-900 dark:text-offwhite">
+                  Ringkasan Operasional Studio
+                </h1>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("inquiries")}
+                  className="px-4 py-2 border border-black/15 dark:border-white/15 hover:border-forest text-xs rounded-sm transition-colors"
+                >
+                  Buka CRM Klien
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("invoices")}
+                  className="px-4 py-2 bg-forest text-white hover:bg-forest-light text-xs rounded-sm transition-colors inline-flex items-center gap-1.5"
+                >
+                  <Plus size={14} />
+                  <span>Buat Invoice</span>
+                </button>
+              </div>
             </div>
 
-            {/* Metrics Grid */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+            {/* Real Metrics Grid */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               {[
-                { label: "Total Projects", value: projects.length, sub: "Published stories" },
-                { label: "Cloudinary 18web Assets", value: cloudinaryAssets.length, sub: "dn4bhcsuh / 18web" },
-                { label: "Client Inquiries", value: inquiries.length, sub: `${inquiries.filter((i) => i.status === "new").length} pending responses` },
-                { label: "Active Services", value: services.length, sub: "Graduation, Wedding, etc." },
+                {
+                  label: "Klien & Leads CRM",
+                  value: inquiries.length,
+                  sub: `${inquiries.filter((i) => i.status === "new").length} perlu direspon`,
+                  onClick: () => setActiveTab("inquiries"),
+                },
+                {
+                  label: "Invoice Masuk",
+                  value: new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(
+                    invoices.filter((i) => i.status !== "cancelled").reduce((s, i) => s + i.paidAmount, 0)
+                  ),
+                  sub: `${invoices.length} total invoice dibuat`,
+                  onClick: () => setActiveTab("invoices"),
+                },
+                {
+                  label: "Portofolio Karya",
+                  value: projects.length,
+                  sub: `${totalPhotosCount} total foto terpublikasi`,
+                  onClick: () => setActiveTab("portfolio"),
+                },
+                {
+                  label: "Media Cloudinary",
+                  value: cloudinaryAssets.length,
+                  sub: "Folder public/18web",
+                  onClick: () => setActiveTab("cloudinary"),
+                },
               ].map((m, idx) => (
-                <div key={idx} className="p-6 bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 shadow-sm">
-                  <span className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-2">
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={m.onClick}
+                  className="p-5 bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 hover:border-forest/50 shadow-sm text-left rounded-sm transition-all"
+                >
+                  <span className="text-[10px] uppercase tracking-[0.18em] font-mono text-noir-400 block mb-2">
                     {m.label}
                   </span>
-                  <div className="font-serif text-3xl md:text-4xl font-light text-noir-900 dark:text-offwhite mb-1">
+                  <div className="font-serif text-2xl md:text-3xl font-light text-noir-900 dark:text-offwhite mb-1 truncate">
                     {m.value}
                   </div>
                   <span className="text-[11px] font-sans text-forest font-light">
                     {m.sub}
                   </span>
-                </div>
+                </button>
               ))}
             </div>
 
-            {/* Quick Actions & Recent Inquiries */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-              <div className="lg:col-span-8 bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 p-6">
-                <div className="flex items-center justify-between pb-4 mb-6 border-b border-black/10 dark:border-white/10">
+            {/* Recent CRM Leads & Quick Shortcuts */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div className="lg:col-span-8 bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 p-6 rounded-sm">
+                <div className="flex items-center justify-between pb-4 mb-4 border-b border-black/10 dark:border-white/10">
                   <h3 className="font-serif text-xl font-normal text-noir-900 dark:text-offwhite">
-                    Recent Booking Inquiries
+                    Prospek & Klien Terbaru
                   </h3>
                   <button
                     onClick={() => setActiveTab("inquiries")}
                     className="text-xs uppercase tracking-widest text-forest hover:underline"
                   >
-                    View All ({inquiries.length})
+                    Kelola di CRM ({inquiries.length})
                   </button>
                 </div>
 
                 <div className="divide-y divide-black/5 dark:divide-white/5">
-                  {inquiries.slice(0, 4).map((inq) => (
-                    <div key={inq.id} className="py-4 flex items-center justify-between gap-4">
+                  {inquiries.slice(0, 5).map((inq) => (
+                    <div key={inq.id} className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-2.5">
                           <span className="font-serif text-base text-noir-900 dark:text-offwhite">
                             {inq.name}
                           </span>
-                          <span className={`px-2 py-0.5 rounded text-[9px] uppercase font-mono tracking-wider ${
-                            inq.status === "new" ? "bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300" : "bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300"
-                          }`}>
+                          <span className={`px-2 py-0.5 rounded text-[9px] uppercase font-mono tracking-wider ${inq.status === "new"
+                              ? "bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300"
+                              : "bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300"
+                            }`}>
                             {inq.status}
                           </span>
                         </div>
                         <p className="text-xs text-noir-500 font-sans mt-0.5">
-                          {inq.service} • {inq.eventDate || "Date TBD"} • {inq.eventLocation}
+                          {inq.service} • {inq.eventDate || "Tanggal TBD"} • {inq.eventLocation || "-"}
                         </p>
                       </div>
 
-                      <a
-                        href={`https://wa.me/${inq.whatsapp.replace(/[^0-9]/g, "")}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-forest/30 text-forest hover:bg-forest hover:text-white rounded text-xs font-mono transition-colors"
-                      >
-                        <MessageSquare size={12} />
-                        <span>Chat Client</span>
-                      </a>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setInvoiceDraftLead(inq);
+                            setActiveTab("invoices");
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-noir-900 text-offwhite dark:bg-offwhite dark:text-noir-900 hover:bg-forest hover:text-white rounded-sm text-[11px] transition-colors"
+                        >
+                          <FileText size={12} />
+                          <span>Buat Invoice</span>
+                        </button>
+                        <a
+                          href={`https://wa.me/${inq.whatsapp.replace(/[^0-9]/g, "")}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 border border-forest/30 text-forest hover:bg-forest hover:text-white rounded-sm text-[11px] transition-colors"
+                        >
+                          <MessageSquare size={12} />
+                          <span>WA</span>
+                        </a>
+                      </div>
                     </div>
                   ))}
                 </div>
               </div>
 
               {/* Quick Actions Panel */}
-              <div className="lg:col-span-4 bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 p-6 space-y-4">
-                <h3 className="font-serif text-xl font-normal text-noir-900 dark:text-offwhite mb-4">
-                  Quick Actions
+              <div className="lg:col-span-4 bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 p-6 rounded-sm space-y-3">
+                <h3 className="font-serif text-xl font-normal text-noir-900 dark:text-offwhite mb-2">
+                  Pintasan Cepat
                 </h3>
                 <button
+                  onClick={() => setActiveTab("invoices")}
+                  className="w-full py-2.5 px-4 bg-forest text-white text-xs uppercase tracking-[0.15em] font-medium hover:bg-forest-light transition-colors flex items-center justify-center gap-2 rounded-sm"
+                >
+                  <FileText size={14} />
+                  <span>Kelola & Buat Invoice</span>
+                </button>
+
+                <button
+                  onClick={() => setActiveTab("schedule")}
+                  className="w-full py-2.5 px-4 border border-forest/40 text-forest dark:text-forest-light text-xs uppercase tracking-[0.15em] font-medium hover:bg-forest/10 transition-colors flex items-center justify-center gap-2 rounded-sm"
+                >
+                  <Calendar size={14} />
+                  <span>Kalender Schedule</span>
+                </button>
+
+                <button
+                  onClick={() => setActiveTab("jobs")}
+                  className="w-full py-2.5 px-4 border border-black/15 dark:border-white/15 text-xs uppercase tracking-[0.15em] font-medium hover:border-forest transition-colors flex items-center justify-center gap-2 rounded-sm"
+                >
+                  <Kanban size={14} />
+                  <span>List Job Aktif ({jobs.filter((j) => j.stage !== "done").length})</span>
+                </button>
+
+                <button
                   onClick={() => setActiveTab("cloudinary")}
-                  className="w-full py-3 px-4 bg-forest text-white text-xs uppercase tracking-[0.2em] font-medium hover:bg-forest-light transition-colors flex items-center justify-center gap-2"
+                  className="w-full py-2.5 px-4 border border-black/15 dark:border-white/15 text-xs uppercase tracking-[0.15em] font-medium hover:border-forest transition-colors flex items-center justify-center gap-2 rounded-sm"
                 >
                   <Cloud size={14} />
-                  <span>Browse Cloudinary 18web ({cloudinaryAssets.length})</span>
+                  <span>Upload Media ({cloudinaryAssets.length})</span>
                 </button>
 
                 <button
@@ -1262,26 +1389,18 @@ export default function AdminDashboardPage() {
                     setActiveTab("pages");
                     setPageSubTab("home");
                   }}
-                  className="w-full py-3 px-4 border border-forest/40 text-forest dark:text-forest-light dark:border-forest/50 text-xs uppercase tracking-[0.2em] font-medium hover:bg-forest/10 transition-colors flex items-center justify-center gap-2"
+                  className="w-full py-2.5 px-4 border border-black/15 dark:border-white/15 text-xs uppercase tracking-[0.15em] font-medium hover:border-forest transition-colors flex items-center justify-center gap-2 rounded-sm"
                 >
                   <Sliders size={14} />
-                  <span>Customize Hero Slider ({settings?.heroSlides?.length || 0})</span>
+                  <span>Edit Hero & Halaman</span>
                 </button>
 
                 <button
                   onClick={openCreateModal}
-                  className="w-full py-3 px-4 bg-noir-900 text-offwhite dark:bg-offwhite dark:text-noir-900 text-xs uppercase tracking-[0.2em] font-medium hover:bg-forest hover:text-white transition-colors flex items-center justify-center gap-2"
+                  className="w-full py-2.5 px-4 bg-noir-900 text-offwhite dark:bg-offwhite dark:text-noir-900 text-xs uppercase tracking-[0.15em] font-medium hover:bg-forest hover:text-white transition-colors flex items-center justify-center gap-2 rounded-sm"
                 >
                   <Plus size={14} />
-                  <span>New Portfolio Project</span>
-                </button>
-
-                <button
-                  onClick={() => setActiveTab("pages")}
-                  className="w-full py-3 px-4 border border-black/15 dark:border-white/15 text-xs uppercase tracking-[0.2em] font-medium hover:border-black dark:hover:border-white transition-colors flex items-center justify-center gap-2"
-                >
-                  <Layers size={14} />
-                  <span>Manage Page Contents</span>
+                  <span>Tambah Portofolio</span>
                 </button>
               </div>
             </div>
@@ -1435,11 +1554,10 @@ export default function AdminDashboardPage() {
                   <button
                     key={p.id}
                     onClick={() => setPageSubTab(p.id as typeof pageSubTab)}
-                    className={`flex items-center gap-2 px-4 py-2 text-xs uppercase tracking-wider font-mono transition-colors rounded ${
-                      isSubActive
+                    className={`flex items-center gap-2 px-4 py-2 text-xs uppercase tracking-wider font-mono transition-colors rounded ${isSubActive
                         ? "bg-noir-900 text-white dark:bg-white dark:text-noir-900 font-semibold"
                         : "text-noir-500 hover:bg-black/5 dark:hover:bg-white/5"
-                    }`}
+                      }`}
                   >
                     <Icon size={14} />
                     <span>{p.label}</span>
@@ -2449,130 +2567,58 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
-        {/* 8. INQUIRIES */}
+        {/* 8. CRM & CLIENT PIPELINE */}
         {activeTab === "inquiries" && (
-          <div className="space-y-8 max-w-6xl">
-            <div className="pb-6 border-b border-black/10 dark:border-white/10">
-              <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-noir-400 block mb-1">
-                Leads & Concierge Desk
-              </span>
-              <h1 className="font-serif text-3xl font-light text-noir-900 dark:text-offwhite">
-                Client Booking Inquiries ({inquiries.length})
-              </h1>
-            </div>
-
-            <div className="space-y-4">
-              {inquiries.map((inq) => (
-                <div
-                  key={inq.id}
-                  className="p-6 bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 shadow-sm space-y-4"
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-black/5 dark:border-white/5">
-                    <div>
-                      <div className="flex items-center gap-3">
-                        <h3 className="font-serif text-xl font-normal text-noir-900 dark:text-offwhite">
-                          {inq.name}
-                        </h3>
-                        <span className="font-mono text-xs text-forest">
-                          {inq.service}
-                        </span>
-                      </div>
-                      <div className="text-xs text-noir-400 font-mono mt-1 space-x-3">
-                        <span>{inq.email}</span>
-                        <span>•</span>
-                        <span>{inq.whatsapp}</span>
-                        <span>•</span>
-                        <span>{new Date(inq.createdAt).toLocaleDateString()}</span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <select
-                        value={inq.status}
-                        onChange={(e) => handleUpdateInquiryStatus(inq.id, e.target.value as Inquiry["status"])}
-                        className="bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 text-xs font-mono uppercase px-3 py-1.5 focus:outline-none"
-                      >
-                        <option value="new">Status: New</option>
-                        <option value="contacted">Status: Contacted</option>
-                        <option value="confirmed">Status: Confirmed</option>
-                        <option value="completed">Status: Completed</option>
-                        <option value="archived">Status: Archived</option>
-                      </select>
-
-                      <a
-                        href={`https://wa.me/${inq.whatsapp.replace(/[^0-9]/g, "")}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-forest text-white text-xs font-mono uppercase hover:bg-forest-light transition-colors"
-                      >
-                        <MessageSquare size={13} />
-                        <span>Chat Client</span>
-                      </a>
-
-                      <button
-                        onClick={() => handleDeleteInquiry(inq.id)}
-                        className="p-2 text-red-500 hover:text-red-700"
-                        title="Delete Inquiry"
-                      >
-                        <Trash2 size={15} />
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs font-mono text-noir-500">
-                    <div>
-                      <span className="text-noir-400 block text-[9px] uppercase">Event Date</span>
-                      <span>{inq.eventDate || "Not specified"}</span>
-                    </div>
-                    <div>
-                      <span className="text-noir-400 block text-[9px] uppercase">Location</span>
-                      <span>{inq.eventLocation || "Not specified"}</span>
-                    </div>
-                    <div>
-                      <span className="text-noir-400 block text-[9px] uppercase">Budget</span>
-                      <span>{inq.budget || "Standard"}</span>
-                    </div>
-                  </div>
-
-                  <div className="p-4 bg-offwhite-alt dark:bg-noir-950 text-xs font-sans text-noir-700 dark:text-noir-300 leading-relaxed italic border-l-2 border-forest">
-                    &ldquo;{inq.message}&rdquo;
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+          <CrmPanel
+            inquiries={inquiries}
+            invoices={invoices}
+            services={services}
+            onRefresh={fetchData}
+            onCreateInvoiceFromLead={(lead) => {
+              setInvoiceDraftLead(lead);
+              setActiveTab("invoices");
+            }}
+            showToast={showToast}
+          />
         )}
 
-        {/* 9. ANALYTICS */}
-        {activeTab === "analytics" && (
-          <div className="space-y-8 max-w-5xl">
-            <div className="pb-6 border-b border-black/10 dark:border-white/10">
-              <span className="text-[10px] uppercase tracking-[0.3em] font-mono text-noir-400 block mb-1">
-                delapanbelas.pro Insights
-              </span>
-              <h1 className="font-serif text-3xl font-light text-noir-900 dark:text-offwhite">
-                Portfolio Traffic & Conversions
-              </h1>
-            </div>
+        {/* 9. INVOICE & PAYMENTS */}
+        {activeTab === "invoices" && (
+          <InvoicesPanel
+            invoices={invoices}
+            jobs={jobs}
+            nextInvoiceNumber={nextInvoiceNumber}
+            inquiries={inquiries}
+            services={services}
+            settings={settings}
+            draftFromLead={invoiceDraftLead}
+            onClearDraftFromLead={() => setInvoiceDraftLead(null)}
+            onRefresh={fetchData}
+            showToast={showToast}
+          />
+        )}
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="p-6 bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10">
-                <span className="text-[10px] uppercase font-mono text-noir-400 block mb-1">Estimated Views (30D)</span>
-                <span className="font-serif text-4xl font-light text-noir-900 dark:text-offwhite">18,450</span>
-                <span className="text-xs text-forest block mt-2">+24% growth in Karawang & Bandung</span>
-              </div>
-              <div className="p-6 bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10">
-                <span className="text-[10px] uppercase font-mono text-noir-400 block mb-1">Inquiry Conversion</span>
-                <span className="font-serif text-4xl font-light text-noir-900 dark:text-offwhite">4.2%</span>
-                <span className="text-xs text-forest block mt-2">Highest conversion on Graduation & Wedding</span>
-              </div>
-              <div className="p-6 bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10">
-                <span className="text-[10px] uppercase font-mono text-noir-400 block mb-1">Top Category</span>
-                <span className="font-serif text-4xl font-light text-noir-900 dark:text-offwhite">Graduation</span>
-                <span className="text-xs text-noir-400 block mt-2">UNSIKA & SMK Insan Tazakka</span>
-              </div>
-            </div>
-          </div>
+        {/* 10. STUDIO SCHEDULE CALENDAR */}
+        {activeTab === "schedule" && (
+          <ScheduleCalendarPanel
+            jobs={jobs}
+            inquiries={inquiries}
+            invoices={invoices}
+            onRefresh={fetchData}
+            showToast={showToast}
+          />
+        )}
+
+        {/* 11. PROJECT MANAGEMENT JOB BOARD */}
+        {activeTab === "jobs" && (
+          <JobsBoardPanel
+            jobs={jobs}
+            inquiries={inquiries}
+            invoices={invoices}
+            onRefresh={fetchData}
+            onOpenCalendar={() => setActiveTab("schedule")}
+            showToast={showToast}
+          />
         )}
 
         {/* 10. SETTINGS & LOGO */}
@@ -2695,13 +2741,12 @@ export default function AdminDashboardPage() {
                     onClick={() => {
                       setSettings({ ...settings, defaultTheme: "light" });
                       document.documentElement.classList.remove("dark");
-                      try { localStorage.setItem("delapanbelas-theme", "light"); } catch {}
+                      try { localStorage.setItem("delapanbelas-theme", "light"); } catch { }
                     }}
-                    className={`p-4 border text-left transition-all flex items-start gap-3 rounded ${
-                      settings.defaultTheme === "light"
+                    className={`p-4 border text-left transition-all flex items-start gap-3 rounded ${settings.defaultTheme === "light"
                         ? "border-forest bg-forest/5 dark:bg-forest/10 ring-1 ring-forest"
                         : "border-black/10 dark:border-white/10 hover:border-black/30 dark:hover:border-white/30 bg-offwhite-alt dark:bg-noir-950"
-                    }`}
+                      }`}
                   >
                     <Sun className={`w-5 h-5 mt-0.5 shrink-0 ${settings.defaultTheme === "light" ? "text-amber-500" : "text-noir-400"}`} />
                     <div>
@@ -2722,13 +2767,12 @@ export default function AdminDashboardPage() {
                     onClick={() => {
                       setSettings({ ...settings, defaultTheme: "dark" });
                       document.documentElement.classList.add("dark");
-                      try { localStorage.setItem("delapanbelas-theme", "dark"); } catch {}
+                      try { localStorage.setItem("delapanbelas-theme", "dark"); } catch { }
                     }}
-                    className={`p-4 border text-left transition-all flex items-start gap-3 rounded ${
-                      settings.defaultTheme === "dark"
+                    className={`p-4 border text-left transition-all flex items-start gap-3 rounded ${settings.defaultTheme === "dark"
                         ? "border-forest bg-forest/5 dark:bg-forest/10 ring-1 ring-forest"
                         : "border-black/10 dark:border-white/10 hover:border-black/30 dark:hover:border-white/30 bg-offwhite-alt dark:bg-noir-950"
-                    }`}
+                      }`}
                   >
                     <Moon className={`w-5 h-5 mt-0.5 shrink-0 ${settings.defaultTheme === "dark" ? "text-forest" : "text-noir-400"}`} />
                     <div>
@@ -2743,6 +2787,106 @@ export default function AdminDashboardPage() {
                       </p>
                     </div>
                   </button>
+                </div>
+              </div>
+
+              {/* Rekening Bank & Ketentuan Invoice */}
+              <div className="pt-6 border-t border-black/5 dark:border-white/5 space-y-4">
+                <div>
+                  <span className="text-[10px] uppercase tracking-[0.2em] font-mono text-forest block">
+                    Pengaturan Pembayaran Invoice
+                  </span>
+                  <p className="text-[11px] text-noir-500 dark:text-noir-400 mt-0.5">
+                    Alamat studio, kontak, dan rekening bank ini otomatis muncul pada header &amp; footer PDF Invoice serta pesan WhatsApp tagihan klien.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-1.5">
+                      Alamat Studio (Untuk Invoice)
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.location || ""}
+                      onChange={(e) => setSettings({ ...settings, location: e.target.value })}
+                      placeholder="Jl. Pd. Cikampek, E7 no 23"
+                      className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-3 py-2 text-xs text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-1.5">
+                      Telp / WhatsApp Studio
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.whatsappNumber || ""}
+                      onChange={(e) => setSettings({ ...settings, whatsappNumber: e.target.value })}
+                      placeholder="087889642204"
+                      className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-3 py-2 text-xs font-mono text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-1.5">
+                      Email Studio
+                    </label>
+                    <input
+                      type="email"
+                      value={settings.contactEmail || ""}
+                      onChange={(e) => setSettings({ ...settings, contactEmail: e.target.value })}
+                      placeholder="delapanbelas.pro@gmail.com"
+                      className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-3 py-2 text-xs text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-1.5">
+                      Nama Bank
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.bankName || ""}
+                      onChange={(e) => setSettings({ ...settings, bankName: e.target.value })}
+                      placeholder="BCA / Mandiri / BRI"
+                      className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-3 py-2 text-xs text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-1.5">
+                      Nomor Rekening
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.bankAccountNumber || ""}
+                      onChange={(e) => setSettings({ ...settings, bankAccountNumber: e.target.value })}
+                      placeholder="1234567890"
+                      className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-3 py-2 text-xs font-mono text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-1.5">
+                      Atas Nama Rekening
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.bankAccountHolder || ""}
+                      onChange={(e) => setSettings({ ...settings, bankAccountHolder: e.target.value })}
+                      placeholder="Delapan Belas Studio"
+                      className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-3 py-2 text-xs text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="text-[10px] uppercase tracking-[0.2em] font-mono text-noir-400 block mb-1.5">
+                    Ketentuan Default Invoice
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={settings.invoiceTerms || ""}
+                    onChange={(e) => setSettings({ ...settings, invoiceTerms: e.target.value })}
+                    placeholder="Down payment (DP) 30% untuk mengunci tanggal..."
+                    className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-3 py-2 text-xs text-noir-900 dark:text-offwhite focus:outline-none focus:border-forest"
+                  />
                 </div>
               </div>
 

@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { Project, Category, Service, Inquiry, WebsiteSettings, HeroSlide, ScatterItem } from "./types";
+import { Project, Category, Service, Inquiry, Invoice, InvoiceItem, InvoiceStatus, StudioJob, JobChecklistItem, JobPriority, JobStage, JobCategory, WebsiteSettings, HeroSlide, ScatterItem } from "./types";
 import prisma from "./prisma";
 
 const DATA_FILE = path.join(process.cwd(), "data", "db.json");
@@ -10,6 +10,8 @@ interface DatabaseSchema {
   categories: Category[];
   services: Service[];
   inquiries: Inquiry[];
+  invoices: Invoice[];
+  jobs?: StudioJob[];
   settings: WebsiteSettings;
 }
 
@@ -400,6 +402,10 @@ const defaultSettings: WebsiteSettings = {
   rightClickProtection: false,
   enableCustomCursor: true,
   defaultTheme: "light",
+  bankName: "BCA",
+  bankAccountNumber: "",
+  bankAccountHolder: "Delapan Belas Studio",
+  invoiceTerms: "Down payment (DP) 30% diperlukan untuk mengunci tanggal. Pelunasan maksimal H-3 sebelum acara atau sebelum pengiriman hasil akhir.",
 };
 
 const defaultInquiries: Inquiry[] = [
@@ -434,20 +440,17 @@ const defaultInquiries: Inquiry[] = [
 function readDB(): DatabaseSchema {
   try {
     if (!fs.existsSync(DATA_FILE)) {
-      writeDB({
+      const initialData: DatabaseSchema = {
         projects: defaultProjects,
         categories: defaultCategories,
         services: defaultServices,
         inquiries: defaultInquiries,
-        settings: defaultSettings,
-      });
-      return {
-        projects: defaultProjects,
-        categories: defaultCategories,
-        services: defaultServices,
-        inquiries: defaultInquiries,
+        invoices: [],
+        jobs: [],
         settings: defaultSettings,
       };
+      writeDB(initialData);
+      return initialData;
     }
     const raw = fs.readFileSync(DATA_FILE, "utf-8");
     const data = JSON.parse(raw);
@@ -456,6 +459,8 @@ function readDB(): DatabaseSchema {
       categories: data.categories || defaultCategories,
       services: data.services || defaultServices,
       inquiries: data.inquiries || defaultInquiries,
+      invoices: data.invoices || [],
+      jobs: data.jobs || [],
       settings: { ...defaultSettings, ...(data.settings || {}) },
     };
   } catch (err) {
@@ -465,6 +470,8 @@ function readDB(): DatabaseSchema {
       categories: defaultCategories,
       services: defaultServices,
       inquiries: defaultInquiries,
+      invoices: [],
+      jobs: [],
       settings: defaultSettings,
     };
   }
@@ -798,6 +805,9 @@ export const getInquiries = async (): Promise<Inquiry[]> => {
         budget: i.budget,
         message: i.message,
         status: i.status as Inquiry["status"],
+        notes: i.notes || "",
+        estimatedValue: i.estimatedValue ?? 0,
+        followUpDate: i.followUpDate || "",
         createdAt: i.createdAt.toISOString(),
       }));
     }
@@ -807,13 +817,19 @@ export const getInquiries = async (): Promise<Inquiry[]> => {
   return readDB().inquiries;
 };
 
-export const createInquiry = async (data: Omit<Inquiry, "id" | "status" | "createdAt">): Promise<Inquiry> => {
+export const createInquiry = async (
+  data: Omit<Inquiry, "id" | "status" | "createdAt"> & { status?: Inquiry["status"] }
+): Promise<Inquiry> => {
   const newId = `inq-${Date.now()}`;
   const nowIso = new Date().toISOString();
+  const status: Inquiry["status"] = data.status || "new";
   const newInq: Inquiry = {
     ...data,
     id: newId,
-    status: "new",
+    status,
+    notes: data.notes || "",
+    estimatedValue: data.estimatedValue ?? 0,
+    followUpDate: data.followUpDate || "",
     createdAt: nowIso,
   };
 
@@ -829,7 +845,10 @@ export const createInquiry = async (data: Omit<Inquiry, "id" | "status" | "creat
         eventLocation: data.eventLocation,
         budget: data.budget,
         message: data.message,
-        status: "new",
+        status,
+        notes: data.notes || "",
+        estimatedValue: data.estimatedValue ?? 0,
+        followUpDate: data.followUpDate || "",
       },
     });
   } catch (err) {
@@ -842,22 +861,42 @@ export const createInquiry = async (data: Omit<Inquiry, "id" | "status" | "creat
   return newInq;
 };
 
-export const updateInquiryStatus = async (id: string, status: Inquiry["status"]): Promise<Inquiry | null> => {
+export const updateInquiry = async (
+  id: string,
+  data: Partial<Omit<Inquiry, "id" | "createdAt">>
+): Promise<Inquiry | null> => {
   try {
     await prisma.inquiry.update({
       where: { id },
-      data: { status },
+      data: {
+        ...(data.status !== undefined && { status: data.status }),
+        ...(data.notes !== undefined && { notes: data.notes }),
+        ...(data.estimatedValue !== undefined && { estimatedValue: Math.max(0, Math.round(data.estimatedValue)) }),
+        ...(data.followUpDate !== undefined && { followUpDate: data.followUpDate }),
+        ...(data.name !== undefined && { name: data.name }),
+        ...(data.email !== undefined && { email: data.email }),
+        ...(data.whatsapp !== undefined && { whatsapp: data.whatsapp }),
+        ...(data.service !== undefined && { service: data.service }),
+        ...(data.eventDate !== undefined && { eventDate: data.eventDate }),
+        ...(data.eventLocation !== undefined && { eventLocation: data.eventLocation }),
+        ...(data.budget !== undefined && { budget: data.budget }),
+        ...(data.message !== undefined && { message: data.message }),
+      },
     });
   } catch (err) {
-    console.warn("Prisma updateInquiryStatus error:", (err as Error).message);
+    console.warn("Prisma updateInquiry error:", (err as Error).message);
   }
 
   const db = readDB();
   const index = db.inquiries.findIndex((i) => i.id === id);
   if (index === -1) return null;
-  db.inquiries[index].status = status;
+  db.inquiries[index] = { ...db.inquiries[index], ...data };
   writeDB(db);
   return db.inquiries[index];
+};
+
+export const updateInquiryStatus = async (id: string, status: Inquiry["status"]): Promise<Inquiry | null> => {
+  return updateInquiry(id, { status });
 };
 
 export const deleteInquiry = async (id: string): Promise<boolean> => {
@@ -873,6 +912,430 @@ export const deleteInquiry = async (id: string): Promise<boolean> => {
   const initLength = db.inquiries.length;
   db.inquiries = db.inquiries.filter((i) => i.id !== id);
   if (db.inquiries.length !== initLength) {
+    writeDB(db);
+    return true;
+  }
+  return false;
+};
+
+const computeInvoiceTotals = (items: InvoiceItem[], discount = 0, taxPercent = 0) => {
+  const subtotal = items.reduce((sum, item) => sum + Math.max(0, Math.round(item.qty)) * Math.max(0, Math.round(item.unitPrice)), 0);
+  const safeDiscount = Math.max(0, Math.min(subtotal, Math.round(discount)));
+  const afterDiscount = subtotal - safeDiscount;
+  const taxAmount = Math.round((afterDiscount * Math.max(0, taxPercent)) / 100);
+  const total = Math.max(0, afterDiscount + taxAmount);
+  return { subtotal, discount: safeDiscount, total };
+};
+
+export const getInvoices = async (): Promise<Invoice[]> => {
+  try {
+    const rows = await prisma.invoice.findMany({
+      orderBy: { createdAt: "desc" },
+    });
+    if (rows && rows.length > 0) {
+      return rows.map((inv) => ({
+        id: inv.id,
+        invoiceNumber: inv.invoiceNumber,
+        inquiryId: inv.inquiryId || undefined,
+        clientName: inv.clientName,
+        clientEmail: inv.clientEmail,
+        clientWhatsapp: inv.clientWhatsapp,
+        clientAddress: inv.clientAddress || "",
+        serviceName: inv.serviceName,
+        eventDate: inv.eventDate || "",
+        issueDate: inv.issueDate,
+        dueDate: inv.dueDate,
+        items: Array.isArray(inv.items) ? (inv.items as unknown as InvoiceItem[]) : [],
+        subtotal: inv.subtotal,
+        discount: inv.discount,
+        taxPercent: inv.taxPercent,
+        total: inv.total,
+        paidAmount: inv.paidAmount,
+        status: inv.status as InvoiceStatus,
+        paymentMethod: inv.paymentMethod || "",
+        notes: inv.notes || "",
+        createdAt: inv.createdAt.toISOString(),
+      }));
+    }
+  } catch (err) {
+    console.warn("Prisma getInvoices fallback to JSON store:", (err as Error).message);
+  }
+  return readDB().invoices || [];
+};
+
+export const getNextInvoiceNumber = async (): Promise<string> => {
+  const now = new Date();
+  const prefix = `INV-18/${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const existing = await getInvoices();
+  const monthNumbers = existing
+    .map((inv) => inv.invoiceNumber)
+    .filter((num) => num.startsWith(prefix))
+    .map((num) => {
+      const suffix = num.split("/").pop() || num.split("-").pop();
+      return Number.parseInt(suffix || "0", 10) || 0;
+    });
+  const nextSeq = (monthNumbers.length > 0 ? Math.max(...monthNumbers) : 0) + 1;
+  return `${prefix}/${String(nextSeq).padStart(3, "0")}`;
+};
+
+export const createInvoice = async (
+  data: Omit<Invoice, "id" | "invoiceNumber" | "subtotal" | "total" | "createdAt"> & { invoiceNumber?: string }
+): Promise<Invoice> => {
+  const newId = `inv-${Date.now()}`;
+  const nowIso = new Date().toISOString();
+  const invoiceNumber = data.invoiceNumber?.trim() || (await getNextInvoiceNumber());
+  const { subtotal, discount, total } = computeInvoiceTotals(data.items, data.discount || 0, data.taxPercent || 0);
+  const paidAmount = Math.max(0, Math.round(data.paidAmount || 0));
+
+  let status: InvoiceStatus = data.status || "draft";
+  if (paidAmount >= total && total > 0) status = "paid";
+  else if (paidAmount > 0 && status === "draft") status = "partial_paid";
+
+  const newInvoice: Invoice = {
+    ...data,
+    id: newId,
+    invoiceNumber,
+    subtotal,
+    discount,
+    taxPercent: Math.max(0, Math.round(data.taxPercent || 0)),
+    total,
+    paidAmount,
+    status,
+    createdAt: nowIso,
+  };
+
+  try {
+    await prisma.invoice.create({
+      data: {
+        id: newId,
+        invoiceNumber,
+        inquiryId: data.inquiryId || null,
+        clientName: data.clientName,
+        clientEmail: data.clientEmail,
+        clientWhatsapp: data.clientWhatsapp,
+        clientAddress: data.clientAddress || "",
+        serviceName: data.serviceName,
+        eventDate: data.eventDate || "",
+        issueDate: data.issueDate,
+        dueDate: data.dueDate,
+        items: data.items as unknown as object,
+        subtotal,
+        discount,
+        taxPercent: newInvoice.taxPercent,
+        total,
+        paidAmount,
+        status,
+        paymentMethod: data.paymentMethod || "",
+        notes: data.notes || "",
+      },
+    });
+  } catch (err) {
+    console.warn("Prisma createInvoice error:", (err as Error).message);
+  }
+
+  const db = readDB();
+  db.invoices = db.invoices || [];
+  db.invoices.unshift(newInvoice);
+  writeDB(db);
+
+  // Sync CRM stage to quoted/confirmed when linked to an inquiry
+  if (data.inquiryId) {
+    const crmStage: Inquiry["status"] = status === "paid" || status === "partial_paid" ? "confirmed" : "quoted";
+    await updateInquiry(data.inquiryId, {
+      status: crmStage,
+      estimatedValue: total,
+    }).catch(() => {});
+  }
+
+  return newInvoice;
+};
+
+export const updateInvoice = async (
+  id: string,
+  data: Partial<Omit<Invoice, "id" | "createdAt">>
+): Promise<Invoice | null> => {
+  const existingList = await getInvoices();
+  const current = existingList.find((inv) => inv.id === id);
+  if (!current) return null;
+
+  const items = data.items || current.items;
+  const discountInput = data.discount !== undefined ? data.discount : current.discount;
+  const taxPercentInput = data.taxPercent !== undefined ? data.taxPercent : current.taxPercent;
+  const { subtotal, discount, total } = computeInvoiceTotals(items, discountInput, taxPercentInput);
+  const paidAmount = data.paidAmount !== undefined ? Math.max(0, Math.round(data.paidAmount)) : current.paidAmount;
+
+  let nextStatus: InvoiceStatus = data.status || current.status;
+  if (data.paidAmount !== undefined && !data.status) {
+    if (paidAmount >= total && total > 0) nextStatus = "paid";
+    else if (paidAmount > 0) nextStatus = "partial_paid";
+  }
+
+  const updated: Invoice = {
+    ...current,
+    ...data,
+    items,
+    subtotal,
+    discount,
+    taxPercent: taxPercentInput,
+    total,
+    paidAmount,
+    status: nextStatus,
+  };
+
+  try {
+    await prisma.invoice.update({
+      where: { id },
+      data: {
+        invoiceNumber: updated.invoiceNumber,
+        inquiryId: updated.inquiryId || null,
+        clientName: updated.clientName,
+        clientEmail: updated.clientEmail,
+        clientWhatsapp: updated.clientWhatsapp,
+        clientAddress: updated.clientAddress || "",
+        serviceName: updated.serviceName,
+        eventDate: updated.eventDate || "",
+        issueDate: updated.issueDate,
+        dueDate: updated.dueDate,
+        items: updated.items as unknown as object,
+        subtotal: updated.subtotal,
+        discount: updated.discount,
+        taxPercent: updated.taxPercent,
+        total: updated.total,
+        paidAmount: updated.paidAmount,
+        status: updated.status,
+        paymentMethod: updated.paymentMethod || "",
+        notes: updated.notes || "",
+      },
+    });
+  } catch (err) {
+    console.warn("Prisma updateInvoice error:", (err as Error).message);
+  }
+
+  const db = readDB();
+  db.invoices = db.invoices || [];
+  const idx = db.invoices.findIndex((inv) => inv.id === id);
+  if (idx !== -1) db.invoices[idx] = updated;
+  else db.invoices.unshift(updated);
+  writeDB(db);
+
+  if (updated.inquiryId && (updated.status === "paid" || updated.status === "partial_paid")) {
+    await updateInquiry(updated.inquiryId, {
+      status: "confirmed",
+      estimatedValue: updated.total,
+    }).catch(() => {});
+  }
+
+  return updated;
+};
+
+export const deleteInvoice = async (id: string): Promise<boolean> => {
+  try {
+    await prisma.invoice.delete({
+      where: { id },
+    });
+  } catch (err) {
+    console.warn("Prisma deleteInvoice error:", (err as Error).message);
+  }
+
+  const db = readDB();
+  db.invoices = db.invoices || [];
+  const initLen = db.invoices.length;
+  db.invoices = db.invoices.filter((inv) => inv.id !== id);
+  if (db.invoices.length !== initLen) {
+    writeDB(db);
+    return true;
+  }
+  return false;
+};
+
+export interface ImportInvoicesResult {
+  created: Invoice[];
+  updated: Invoice[];
+  skipped: { invoiceNumber: string; reason: string }[];
+}
+
+export const importInvoices = async (
+  rows: (Omit<Invoice, "id" | "invoiceNumber" | "subtotal" | "total" | "createdAt"> & {
+    invoiceNumber?: string;
+  })[],
+  duplicateMode: "skip" | "overwrite" = "skip"
+): Promise<ImportInvoicesResult> => {
+  const existingList = await getInvoices();
+  const byNumber = new Map<string, Invoice>();
+  for (const inv of existingList) {
+    byNumber.set(inv.invoiceNumber.trim().toUpperCase(), inv);
+  }
+
+  const result: ImportInvoicesResult = { created: [], updated: [], skipped: [] };
+
+  for (const row of rows) {
+    const trimmedNum = row.invoiceNumber?.trim() || "";
+    const existing = trimmedNum ? byNumber.get(trimmedNum.toUpperCase()) : undefined;
+
+    if (existing) {
+      if (duplicateMode === "overwrite") {
+        const updated = await updateInvoice(existing.id, {
+          ...row,
+          invoiceNumber: existing.invoiceNumber,
+        });
+        if (updated) {
+          result.updated.push(updated);
+          byNumber.set(updated.invoiceNumber.trim().toUpperCase(), updated);
+        }
+      } else {
+        result.skipped.push({
+          invoiceNumber: trimmedNum,
+          reason: "Nomor invoice sudah ada",
+        });
+      }
+      continue;
+    }
+
+    const created = await createInvoice(row);
+    result.created.push(created);
+    byNumber.set(created.invoiceNumber.trim().toUpperCase(), created);
+  }
+
+  return result;
+};
+
+export const getJobs = async (): Promise<StudioJob[]> => {
+  try {
+    const rows = await prisma.studioJob.findMany({
+      orderBy: [{ eventDate: "asc" }, { startTime: "asc" }, { createdAt: "desc" }],
+    });
+    if (rows && rows.length > 0) {
+      return rows.map((j) => ({
+        id: j.id,
+        title: j.title,
+        clientName: j.clientName,
+        clientWhatsapp: j.clientWhatsapp || "",
+        inquiryId: j.inquiryId || undefined,
+        invoiceId: j.invoiceId || undefined,
+        category: (j.category as JobCategory) || "Shooting",
+        eventDate: j.eventDate,
+        startTime: j.startTime || "09:00",
+        endTime: j.endTime || "17:00",
+        deadline: j.deadline || "",
+        location: j.location || "",
+        stage: (j.stage as JobStage) || "todo",
+        priority: (j.priority as JobPriority) || "medium",
+        assignee: j.assignee || "Tim Delapan Belas",
+        deliverableUrl: j.deliverableUrl || "",
+        notes: j.notes || "",
+        checklist: Array.isArray(j.checklist) ? (j.checklist as unknown as JobChecklistItem[]) : [],
+        order: j.order ?? 0,
+        createdAt: j.createdAt.toISOString(),
+      }));
+    }
+  } catch (err) {
+    console.warn("Prisma getJobs fallback to JSON store:", (err as Error).message);
+  }
+  return readDB().jobs || [];
+};
+
+export const createJob = async (
+  data: Omit<StudioJob, "id" | "createdAt">
+): Promise<StudioJob> => {
+  const newId = `job-${Date.now()}`;
+  const nowIso = new Date().toISOString();
+  const newJob: StudioJob = {
+    ...data,
+    id: newId,
+    checklist: data.checklist || [],
+    createdAt: nowIso,
+  };
+
+  try {
+    await prisma.studioJob.create({
+      data: {
+        id: newId,
+        title: data.title,
+        clientName: data.clientName,
+        clientWhatsapp: data.clientWhatsapp || "",
+        inquiryId: data.inquiryId || null,
+        invoiceId: data.invoiceId || null,
+        category: data.category || "Shooting",
+        eventDate: data.eventDate,
+        startTime: data.startTime || "09:00",
+        endTime: data.endTime || "17:00",
+        deadline: data.deadline || "",
+        location: data.location || "",
+        stage: data.stage || "todo",
+        priority: data.priority || "medium",
+        assignee: data.assignee || "Tim Delapan Belas",
+        deliverableUrl: data.deliverableUrl || "",
+        notes: data.notes || "",
+        checklist: (data.checklist || []) as unknown as object,
+        order: data.order ?? 0,
+      },
+    });
+  } catch (err) {
+    console.warn("Prisma createJob error:", (err as Error).message);
+  }
+
+  const db = readDB();
+  db.jobs = db.jobs || [];
+  db.jobs.unshift(newJob);
+  writeDB(db);
+  return newJob;
+};
+
+export const updateJob = async (
+  id: string,
+  data: Partial<Omit<StudioJob, "id" | "createdAt">>
+): Promise<StudioJob | null> => {
+  try {
+    await prisma.studioJob.update({
+      where: { id },
+      data: {
+        ...(data.title !== undefined && { title: data.title }),
+        ...(data.clientName !== undefined && { clientName: data.clientName }),
+        ...(data.clientWhatsapp !== undefined && { clientWhatsapp: data.clientWhatsapp }),
+        ...(data.inquiryId !== undefined && { inquiryId: data.inquiryId || null }),
+        ...(data.invoiceId !== undefined && { invoiceId: data.invoiceId || null }),
+        ...(data.category !== undefined && { category: data.category }),
+        ...(data.eventDate !== undefined && { eventDate: data.eventDate }),
+        ...(data.startTime !== undefined && { startTime: data.startTime }),
+        ...(data.endTime !== undefined && { endTime: data.endTime }),
+        ...(data.deadline !== undefined && { deadline: data.deadline }),
+        ...(data.location !== undefined && { location: data.location }),
+        ...(data.stage !== undefined && { stage: data.stage }),
+        ...(data.priority !== undefined && { priority: data.priority }),
+        ...(data.assignee !== undefined && { assignee: data.assignee }),
+        ...(data.deliverableUrl !== undefined && { deliverableUrl: data.deliverableUrl }),
+        ...(data.notes !== undefined && { notes: data.notes }),
+        ...(data.checklist !== undefined && { checklist: data.checklist as unknown as object }),
+        ...(data.order !== undefined && { order: data.order }),
+      },
+    });
+  } catch (err) {
+    console.warn("Prisma updateJob error:", (err as Error).message);
+  }
+
+  const db = readDB();
+  db.jobs = db.jobs || [];
+  const idx = db.jobs.findIndex((j) => j.id === id);
+  if (idx === -1) return null;
+  db.jobs[idx] = { ...db.jobs[idx], ...data };
+  writeDB(db);
+  return db.jobs[idx];
+};
+
+export const deleteJob = async (id: string): Promise<boolean> => {
+  try {
+    await prisma.studioJob.delete({
+      where: { id },
+    });
+  } catch (err) {
+    console.warn("Prisma deleteJob error:", (err as Error).message);
+  }
+
+  const db = readDB();
+  db.jobs = db.jobs || [];
+  const initLen = db.jobs.length;
+  db.jobs = db.jobs.filter((j) => j.id !== id);
+  if (db.jobs.length !== initLen) {
     writeDB(db);
     return true;
   }
@@ -958,6 +1421,10 @@ export const getSettings = async (): Promise<WebsiteSettings> => {
         rightClickProtection: dbSettings.rightClickProtection,
         enableCustomCursor: dbSettings.enableCustomCursor,
         defaultTheme: (dbSettings.defaultTheme as "light" | "dark") || "light",
+        bankName: dbSettings.bankName || defaultSettings.bankName,
+        bankAccountNumber: dbSettings.bankAccountNumber || "",
+        bankAccountHolder: dbSettings.bankAccountHolder || defaultSettings.bankAccountHolder,
+        invoiceTerms: dbSettings.invoiceTerms || defaultSettings.invoiceTerms,
       };
     }
   } catch (err) {
@@ -1011,6 +1478,10 @@ export const updateSettings = async (data: Partial<WebsiteSettings>): Promise<We
         ...(data.rightClickProtection !== undefined && { rightClickProtection: data.rightClickProtection }),
         ...(data.enableCustomCursor !== undefined && { enableCustomCursor: data.enableCustomCursor }),
         ...(data.defaultTheme && { defaultTheme: data.defaultTheme }),
+        ...(data.bankName !== undefined && { bankName: data.bankName }),
+        ...(data.bankAccountNumber !== undefined && { bankAccountNumber: data.bankAccountNumber }),
+        ...(data.bankAccountHolder !== undefined && { bankAccountHolder: data.bankAccountHolder }),
+        ...(data.invoiceTerms !== undefined && { invoiceTerms: data.invoiceTerms }),
       },
       create: {
         id: "settings-1",
@@ -1041,6 +1512,10 @@ export const updateSettings = async (data: Partial<WebsiteSettings>): Promise<We
         rightClickProtection: Boolean(data.rightClickProtection),
         enableCustomCursor: Boolean(data.enableCustomCursor ?? true),
         defaultTheme: data.defaultTheme || "light",
+        bankName: data.bankName || "BCA",
+        bankAccountNumber: data.bankAccountNumber || "",
+        bankAccountHolder: data.bankAccountHolder || "Delapan Belas Studio",
+        invoiceTerms: data.invoiceTerms || defaultSettings.invoiceTerms || "",
       },
     });
 
