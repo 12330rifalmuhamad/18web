@@ -90,6 +90,55 @@ export interface InvoiceItem {
 
 export type InvoiceStatus = "draft" | "sent" | "partial_paid" | "paid" | "overdue" | "cancelled";
 
+export type InvoiceFontFamily = "sans" | "serif" | "display" | "mono";
+
+export interface InvoiceTextStyle {
+  fontFamily?: InvoiceFontFamily;
+  fontSize?: number;
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+  align?: "left" | "center" | "right";
+  color?: string;
+}
+
+export interface CanvasElement {
+  id: string;
+  kind: "textbox" | "stamp" | "divider" | "box";
+  x: number;
+  y: number;
+  width: number;
+  text: string;
+  fontFamily?: InvoiceFontFamily;
+  fontSize?: number;
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+  align?: "left" | "center" | "right";
+  color?: string;
+  bgColor?: string;
+  borderColor?: string;
+  rotation?: number;
+}
+
+export interface InvoiceDesignConfig {
+  fontFamily?: InvoiceFontFamily;
+  accentColor?: string;
+  tableHeaderBg?: string;
+  logoTone?: "forest" | "dark" | "hidden";
+  showSignatureStamp?: boolean;
+  showBankOnCanvas?: boolean;
+  showNotesOnCanvas?: boolean;
+  companyDomain?: string;
+  companyAddress?: string;
+  companyPhone?: string;
+  companyEmail?: string;
+  signerName?: string;
+  signerRole?: string;
+  fieldStyles?: Record<string, InvoiceTextStyle>;
+  elements?: CanvasElement[];
+}
+
 export interface Invoice {
   id: string;
   invoiceNumber: string;
@@ -111,6 +160,7 @@ export interface Invoice {
   status: InvoiceStatus;
   paymentMethod?: string;
   notes?: string;
+  design?: InvoiceDesignConfig;
   createdAt: string;
 }
 

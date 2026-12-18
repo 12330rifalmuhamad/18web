@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { Project, Category, Service, Inquiry, Invoice, InvoiceItem, InvoiceStatus, StudioJob, JobChecklistItem, JobPriority, JobStage, JobCategory, WebsiteSettings, HeroSlide, ScatterItem } from "./types";
+import { Project, Category, Service, Inquiry, Invoice, InvoiceDesignConfig, InvoiceItem, InvoiceStatus, StudioJob, JobChecklistItem, JobPriority, JobStage, JobCategory, WebsiteSettings, HeroSlide, ScatterItem } from "./types";
 import prisma from "./prisma";
 
 const DATA_FILE = path.join(process.cwd(), "data", "db.json");
@@ -954,6 +954,7 @@ export const getInvoices = async (): Promise<Invoice[]> => {
         status: inv.status as InvoiceStatus,
         paymentMethod: inv.paymentMethod || "",
         notes: inv.notes || "",
+        design: (inv.design as unknown as InvoiceDesignConfig) || undefined,
         createdAt: inv.createdAt.toISOString(),
       }));
     }
@@ -1027,6 +1028,7 @@ export const createInvoice = async (
         status,
         paymentMethod: data.paymentMethod || "",
         notes: data.notes || "",
+        ...(data.design ? { design: data.design as unknown as object } : {}),
       },
     });
   } catch (err) {
@@ -1105,6 +1107,7 @@ export const updateInvoice = async (
         status: updated.status,
         paymentMethod: updated.paymentMethod || "",
         notes: updated.notes || "",
+        ...(updated.design !== undefined ? { design: updated.design as unknown as object } : {}),
       },
     });
   } catch (err) {

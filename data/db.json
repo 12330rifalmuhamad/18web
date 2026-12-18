@@ -524,21 +524,51 @@
   ],
   "invoices": [
     {
+      "id": "inv-1797603488813",
+      "invoiceNumber": "INV-18/2026/12/002",
+      "clientName": "PT. Inspira Global Karya",
+      "clientEmail": "",
+      "clientWhatsapp": "",
+      "clientAddress": "Jl. Jend. Sudirman Kav. 52-53 Lot 9 Jakarta, Jakarta, Indonesia 12190",
+      "serviceName": "Paket Dokumentasi Family Gathering",
+      "eventDate": "2026-12-18",
+      "issueDate": "2026-12-18",
+      "dueDate": "2026-12-26",
+      "items": [
+        {
+          "id": "item-1797603468956",
+          "title": "Paket Dokumentasi Family Gathering",
+          "description": "Paket Fotografi & Videography (edit durasi 5 menit) + Drone Shoot",
+          "qty": 1,
+          "unitPrice": 3500000
+        }
+      ],
+      "subtotal": 3500000,
+      "discount": 0,
+      "taxPercent": 0,
+      "total": 3500000,
+      "paidAmount": 0,
+      "status": "sent",
+      "paymentMethod": "Transfer BCA",
+      "notes": "",
+      "createdAt": "2026-12-18T14:18:08.815Z"
+    },
+    {
       "id": "inv-1797600711264",
       "invoiceNumber": "INV18/2026/11/1801",
       "clientName": "PT INSPIRA GLOBAL KARYA",
       "clientEmail": "",
       "clientWhatsapp": "09854",
       "clientAddress": "",
-      "serviceName": "Layanan Dokumentasi Studio",
+      "serviceName": "Dokumentasi Event",
       "eventDate": "",
       "issueDate": "2026-12-18",
       "dueDate": "2026-12-18",
       "items": [
         {
           "id": "pdf-item-1797600678581-1",
-          "title": "Layanan Dokumentasi Studio",
-          "description": "Diimpor dari 0-4746191565764037967.pdf",
+          "title": "Dokumentasi Event",
+          "description": "Paket Fotografi & Videography (edit durasi 5 menit) + Drone Shoot",
           "qty": 1,
           "unitPrice": 4000000
         }
@@ -561,16 +591,16 @@
       "clientWhatsapp": "083806123055",
       "clientAddress": "",
       "serviceName": "Layanan Dokumentasi Studio",
-      "eventDate": "",
+      "eventDate": "2026-10-01",
       "issueDate": "2026-12-18",
       "dueDate": "2026-12-18",
       "items": [
         {
           "id": "pdf-item-1797600412327-1",
-          "qty": 1,
           "title": "Layanan Dokumentasi Studio",
-          "unitPrice": 3500000,
-          "description": "Diimpor dari INV-18:2026:09:009 - PT INSPIRA GLOBAL KARYA.pdf"
+          "description": "Diimpor dari INV-18:2026:09:009 - PT INSPIRA GLOBAL KARYA.pdf",
+          "qty": 1,
+          "unitPrice": 3500000
         }
       ],
       "subtotal": 3500000,
@@ -585,6 +615,53 @@
     }
   ],
   "jobs": [
+    {
+      "title": "Paket Dokumentasi Family Gathering — PT. Inspira Global Karya",
+      "clientName": "PT. Inspira Global Karya",
+      "clientWhatsapp": "",
+      "invoiceId": "inv-1797603488813",
+      "category": "Shooting",
+      "eventDate": "2026-12-18",
+      "startTime": "09:00",
+      "endTime": "16:00",
+      "deadline": "",
+      "location": "Jl. Jend. Sudirman Kav. 52-53 Lot 9 Jakarta, Jakarta, Indonesia 12190",
+      "stage": "todo",
+      "priority": "medium",
+      "assignee": "Tim Delapan Belas",
+      "deliverableUrl": "",
+      "notes": "Referensi Invoice: INV-18/2026/12/002 | Info Tanggal Acara Invoice: 2026-12-18\nRincian Paket:\n• Paket Dokumentasi Family Gathering (Paket Fotografi & Videography (edit durasi 5 menit) + Drone Shoot) x1",
+      "checklist": [
+        {
+          "id": "chk-inv-1797603489516-0",
+          "label": "Konfirmasi lokasi & jadwal dengan klien",
+          "done": false
+        },
+        {
+          "id": "chk-inv-1797603489516-1",
+          "label": "Persiapan kamera, lensa, baterai & memory card",
+          "done": false
+        },
+        {
+          "id": "chk-inv-1797603489516-2",
+          "label": "Backup file RAW ke storage studio",
+          "done": false
+        },
+        {
+          "id": "chk-inv-1797603489516-3",
+          "label": "Seleksi & color grading selesai",
+          "done": false
+        },
+        {
+          "id": "chk-inv-1797603489516-4",
+          "label": "Kirim hasil akhir ke klien",
+          "done": false
+        }
+      ],
+      "order": 0,
+      "id": "job-1797603489516",
+      "createdAt": "2026-12-18T14:18:09.516Z"
+    },
     {
       "title": "Layanan Dokumentasi Studio —  PT INSPIRA GLOBAL KARYA",
       "clientName": " PT INSPIRA GLOBAL KARYA",

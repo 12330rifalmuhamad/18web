@@ -43,6 +43,7 @@ const createInvoiceSchema = z.object({
   status: invoiceStatusEnum.optional().default("draft"),
   paymentMethod: z.string().optional().default("Transfer Bank"),
   notes: z.string().optional().default(""),
+  design: z.record(z.string(), z.any()).optional(),
 });
 
 const patchInvoiceSchema = z.object({
@@ -64,6 +65,7 @@ const patchInvoiceSchema = z.object({
   status: invoiceStatusEnum.optional(),
   paymentMethod: z.string().optional(),
   notes: z.string().optional(),
+  design: z.record(z.string(), z.any()).optional(),
 });
 
 export async function GET() {

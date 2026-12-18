@@ -104,6 +104,7 @@ model Invoice {
   status         String   @default("draft")
   paymentMethod  String?
   notes          String?  @db.Text
+  design         Json?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 }

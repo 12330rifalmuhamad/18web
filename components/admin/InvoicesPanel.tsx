@@ -17,7 +17,6 @@ import {
   Search,
   Trash2,
   Upload,
-  Wallet,
   X,
   Check,
 } from "lucide-react";
@@ -26,14 +25,24 @@ import {
   ImportedInvoiceDraft,
 } from "@/lib/invoiceImportParser";
 import {
+  buildTextStyleCss,
+  DEFAULT_COMPANY_INFO,
+  formatDateSlash,
+  formatNumberId,
+  formatRpId,
+  formatRupiah,
+  getCssFontFamily,
+  terbilangRupiah,
+} from "@/lib/invoiceFormat";
+import {
   Inquiry,
   Invoice,
-  InvoiceItem,
   InvoiceStatus,
   Service,
   StudioJob,
   WebsiteSettings,
 } from "@/lib/types";
+import CanvaInvoiceDesigner from "./CanvaInvoiceDesigner";
 import JobFormModal from "./JobFormModal";
 
 interface InvoicesPanelProps {
@@ -85,106 +94,11 @@ const STATUS_META: Record<
   },
 };
 
-const formatRupiah = (amount: number) =>
-  new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    maximumFractionDigits: 0,
-  }).format(amount || 0);
-
-const formatNumberId = (amount: number) =>
-  new Intl.NumberFormat("id-ID", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount || 0);
-
-const formatRpId = (amount: number) => `Rp ${formatNumberId(amount)}`;
-
-const formatDateSlash = (dateStr: string) => {
-  if (!dateStr) return "-";
-  const match = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (match) return `${match[3]}/${match[2]}/${match[1]}`;
-  return dateStr;
-};
-
-const terbilangCore = (num: number): string => {
-  const satuan = [
-    "",
-    "Satu",
-    "Dua",
-    "Tiga",
-    "Empat",
-    "Lima",
-    "Enam",
-    "Tujuh",
-    "Delapan",
-    "Sembilan",
-    "Sepuluh",
-    "Sebelas",
-  ];
-  const n = Math.floor(Math.abs(num));
-  if (n < 12) return satuan[n];
-  if (n < 20) return `${terbilangCore(n - 10)} Belas`;
-  if (n < 100) {
-    const puluh = `${terbilangCore(Math.floor(n / 10))} Puluh`;
-    const sisa = n % 10;
-    return sisa ? `${puluh} ${terbilangCore(sisa)}` : puluh;
-  }
-  if (n < 200) {
-    const sisa = n - 100;
-    return sisa ? `Seratus ${terbilangCore(sisa)}` : "Seratus";
-  }
-  if (n < 1000) {
-    const ratus = `${terbilangCore(Math.floor(n / 100))} Ratus`;
-    const sisa = n % 100;
-    return sisa ? `${ratus} ${terbilangCore(sisa)}` : ratus;
-  }
-  if (n < 2000) {
-    const sisa = n - 1000;
-    return sisa ? `Seribu ${terbilangCore(sisa)}` : "Seribu";
-  }
-  if (n < 1_000_000) {
-    const ribu = `${terbilangCore(Math.floor(n / 1000))} Ribu`;
-    const sisa = n % 1000;
-    return sisa ? `${ribu} ${terbilangCore(sisa)}` : ribu;
-  }
-  if (n < 1_000_000_000) {
-    const juta = `${terbilangCore(Math.floor(n / 1_000_000))} Juta`;
-    const sisa = n % 1_000_000;
-    return sisa ? `${juta} ${terbilangCore(sisa)}` : juta;
-  }
-  if (n < 1_000_000_000_000) {
-    const miliar = `${terbilangCore(Math.floor(n / 1_000_000_000))} Miliar`;
-    const sisa = n % 1_000_000_000;
-    return sisa ? `${miliar} ${terbilangCore(sisa)}` : miliar;
-  }
-  const triliun = `${terbilangCore(Math.floor(n / 1_000_000_000_000))} Triliun`;
-  const sisa = n % 1_000_000_000_000;
-  return sisa ? `${triliun} ${terbilangCore(sisa)}` : triliun;
-};
-
-const terbilangRupiah = (amount: number): string => {
-  const n = Math.round(amount || 0);
-  if (n <= 0) return "Nol Rupiah";
-  return `${terbilangCore(n).replace(/\s+/g, " ").trim()} Rupiah`;
-};
-
 const normalizeWaNumber = (raw: string) => {
   const digits = (raw || "").replace(/[^0-9]/g, "");
   if (digits.startsWith("0")) return "62" + digits.slice(1);
   return digits;
 };
-
-const parseDefaultServicePrice = (priceText?: string): number => {
-  if (!priceText) return 1500000;
-  const digits = priceText.replace(/[^0-9]/g, "");
-  const num = Number.parseInt(digits, 10);
-  return Number.isFinite(num) && num > 0 ? num : 1500000;
-};
-
-const todayIso = () => new Date().toISOString().split("T")[0];
-const plusDaysIso = (days: number) =>
-  new Date(Date.now() + days * 86400000).toISOString().split("T")[0];
 
 export default function InvoicesPanel({
   invoices,
@@ -203,8 +117,7 @@ export default function InvoicesPanel({
   const [builderOpen, setBuilderOpen] = useState(false);
   const [editingInvoice, setEditingInvoice] = useState<Invoice | null>(null);
   const [previewInvoice, setPreviewInvoice] = useState<Invoice | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [autoCreateJobOnSave, setAutoCreateJobOnSave] = useState(true);
+  const [activeDraftLead, setActiveDraftLead] = useState<Inquiry | null>(null);
   const [jobModalInvoice, setJobModalInvoice] = useState<Invoice | null>(null);
 
   // Import Invoice Modal state
@@ -215,80 +128,14 @@ export default function InvoicesPanel({
   const [importWarnings, setImportWarnings] = useState<string[]>([]);
   const [duplicateMode, setDuplicateMode] = useState<"skip" | "overwrite">("skip");
 
-  const [form, setForm] = useState({
-    invoiceNumber: nextInvoiceNumber,
-    inquiryId: "",
-    clientName: "",
-    clientEmail: "",
-    clientWhatsapp: "",
-    clientAddress: "",
-    serviceName: services[0]?.name || "Wedding Photography",
-    eventDate: "",
-    issueDate: todayIso(),
-    dueDate: plusDaysIso(7),
-    items: [
-      {
-        id: `item-${Date.now()}`,
-        title: services[0]?.name || "Sesi Dokumentasi Fotografi",
-        description: "Full coverage & hand color-graded deliverables",
-        qty: 1,
-        unitPrice: 2500000,
-      },
-    ] as InvoiceItem[],
-    discount: 0,
-    taxPercent: 0,
-    paidAmount: 0,
-    status: "sent" as InvoiceStatus,
-    paymentMethod: "Transfer Bank",
-    notes:
-      settings?.invoiceTerms ||
-      "Down payment (DP) 30% diperlukan untuk mengunci tanggal. Pelunasan maksimal H-3 sebelum acara.",
-  });
-
-  // Automatically open Builder pre-filled when coming from CRM "Buat Invoice"
+  // Automatically open Canva Designer pre-filled when coming from CRM "Buat Invoice"
   useEffect(() => {
     if (!draftFromLead) return;
-    const matchedSrv = services.find((s) =>
-      s.name.toLowerCase().includes(draftFromLead.service.toLowerCase())
-    );
-    const defaultPrice =
-      draftFromLead.estimatedValue && draftFromLead.estimatedValue > 0
-        ? draftFromLead.estimatedValue
-        : parseDefaultServicePrice(matchedSrv?.price);
-
     setEditingInvoice(null);
-    setForm({
-      invoiceNumber: nextInvoiceNumber,
-      inquiryId: draftFromLead.id,
-      clientName: draftFromLead.name,
-      clientEmail: draftFromLead.email || "",
-      clientWhatsapp: draftFromLead.whatsapp,
-      clientAddress: draftFromLead.eventLocation || "",
-      serviceName: draftFromLead.service,
-      eventDate: draftFromLead.eventDate || "",
-      issueDate: todayIso(),
-      dueDate: plusDaysIso(7),
-      items: [
-        {
-          id: `item-${Date.now()}`,
-          title: draftFromLead.service,
-          description: matchedSrv?.tagline || "Dokumentasi editorial Delapan Belas Studio",
-          qty: 1,
-          unitPrice: defaultPrice,
-        },
-      ],
-      discount: 0,
-      taxPercent: 0,
-      paidAmount: 0,
-      status: "sent",
-      paymentMethod: `Transfer ${settings?.bankName || "Bank"}`,
-      notes:
-        settings?.invoiceTerms ||
-        "Down payment (DP) 30% diperlukan untuk mengunci tanggal. Pelunasan maksimal H-3 sebelum acara.",
-    });
+    setActiveDraftLead(draftFromLead);
     setBuilderOpen(true);
     onClearDraftFromLead();
-  }, [draftFromLead, nextInvoiceNumber, services, settings, onClearDraftFromLead]);
+  }, [draftFromLead, onClearDraftFromLead]);
 
   const metrics = useMemo(() => {
     const active = invoices.filter((i) => i.status !== "cancelled");
@@ -313,184 +160,16 @@ export default function InvoicesPanel({
     });
   }, [invoices, statusFilter, searchQuery]);
 
-  // Live totals in Builder
-  const liveTotals = useMemo(() => {
-    const subtotal = form.items.reduce(
-      (s, it) => s + Math.max(0, Number(it.qty) || 0) * Math.max(0, Number(it.unitPrice) || 0),
-      0
-    );
-    const discount = Math.max(0, Math.min(subtotal, Number(form.discount) || 0));
-    const afterDisc = subtotal - discount;
-    const taxAmount = Math.round((afterDisc * Math.max(0, Number(form.taxPercent) || 0)) / 100);
-    const total = Math.max(0, afterDisc + taxAmount);
-    const paid = Math.max(0, Number(form.paidAmount) || 0);
-    const remaining = Math.max(0, total - paid);
-    return { subtotal, discount, taxAmount, total, paid, remaining };
-  }, [form.items, form.discount, form.taxPercent, form.paidAmount]);
-
   const openNewBuilder = () => {
     setEditingInvoice(null);
-    setForm({
-      invoiceNumber: nextInvoiceNumber,
-      inquiryId: "",
-      clientName: "",
-      clientEmail: "",
-      clientWhatsapp: "",
-      clientAddress: "",
-      serviceName: services[0]?.name || "Wedding Photography",
-      eventDate: "",
-      issueDate: todayIso(),
-      dueDate: plusDaysIso(7),
-      items: [
-        {
-          id: `item-${Date.now()}`,
-          title: services[0]?.name || "Paket Fotografi",
-          description: services[0]?.tagline || "",
-          qty: 1,
-          unitPrice: parseDefaultServicePrice(services[0]?.price),
-        },
-      ],
-      discount: 0,
-      taxPercent: 0,
-      paidAmount: 0,
-      status: "sent",
-      paymentMethod: `Transfer ${settings?.bankName || "Bank"}`,
-      notes:
-        settings?.invoiceTerms ||
-        "Down payment (DP) 30% diperlukan untuk mengunci tanggal. Pelunasan maksimal H-3 sebelum acara.",
-    });
+    setActiveDraftLead(null);
     setBuilderOpen(true);
   };
 
   const openEditBuilder = (inv: Invoice) => {
     setEditingInvoice(inv);
-    setForm({
-      invoiceNumber: inv.invoiceNumber,
-      inquiryId: inv.inquiryId || "",
-      clientName: inv.clientName,
-      clientEmail: inv.clientEmail || "",
-      clientWhatsapp: inv.clientWhatsapp,
-      clientAddress: inv.clientAddress || "",
-      serviceName: inv.serviceName,
-      eventDate: inv.eventDate || "",
-      issueDate: inv.issueDate,
-      dueDate: inv.dueDate,
-      items: inv.items.length > 0 ? inv.items : [{ id: `item-${Date.now()}`, title: inv.serviceName, description: "", qty: 1, unitPrice: inv.total }],
-      discount: inv.discount,
-      taxPercent: inv.taxPercent,
-      paidAmount: inv.paidAmount,
-      status: inv.status,
-      paymentMethod: inv.paymentMethod || `Transfer ${settings?.bankName || "Bank"}`,
-      notes: inv.notes || "",
-    });
+    setActiveDraftLead(null);
     setBuilderOpen(true);
-  };
-
-  const handleSelectCrmClient = (inqId: string) => {
-    const found = inquiries.find((i) => i.id === inqId);
-    if (!found) {
-      setForm((prev) => ({ ...prev, inquiryId: "" }));
-      return;
-    }
-    const matchedSrv = services.find((s) =>
-      s.name.toLowerCase().includes(found.service.toLowerCase())
-    );
-    const estPrice =
-      found.estimatedValue && found.estimatedValue > 0
-        ? found.estimatedValue
-        : parseDefaultServicePrice(matchedSrv?.price);
-
-    setForm((prev) => ({
-      ...prev,
-      inquiryId: found.id,
-      clientName: found.name,
-      clientEmail: found.email || "",
-      clientWhatsapp: found.whatsapp,
-      clientAddress: found.eventLocation || "",
-      serviceName: found.service,
-      eventDate: found.eventDate || "",
-      items: [
-        {
-          id: `item-${Date.now()}`,
-          title: found.service,
-          description: matchedSrv?.tagline || "",
-          qty: 1,
-          unitPrice: estPrice,
-        },
-      ],
-    }));
-  };
-
-  const handleAddItem = (presetService?: Service) => {
-    setForm((prev) => ({
-      ...prev,
-      items: [
-        ...prev.items,
-        {
-          id: `item-${Date.now()}-${prev.items.length}`,
-          title: presetService ? presetService.name : "",
-          description: presetService ? presetService.tagline : "",
-          qty: 1,
-          unitPrice: presetService ? parseDefaultServicePrice(presetService.price) : 500000,
-        },
-      ],
-    }));
-  };
-
-  const handleSaveInvoice = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (form.items.length === 0) {
-      showToast("error", "Tambahkan minimal 1 item layanan.");
-      return;
-    }
-    setSubmitting(true);
-    try {
-      const payload = {
-        ...form,
-        inquiryId: form.inquiryId || undefined,
-        items: form.items.map((it) => ({
-          ...it,
-          qty: Math.max(1, Number(it.qty) || 1),
-          unitPrice: Math.max(0, Number(it.unitPrice) || 0),
-        })),
-        discount: Math.max(0, Number(form.discount) || 0),
-        taxPercent: Math.max(0, Number(form.taxPercent) || 0),
-        paidAmount: Math.max(0, Number(form.paidAmount) || 0),
-      };
-
-      const res = await fetch("/api/invoices", {
-        method: editingInvoice ? "PATCH" : "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(
-          editingInvoice ? { id: editingInvoice.id, ...payload } : payload
-        ),
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        if (!editingInvoice && autoCreateJobOnSave) {
-          await fetch("/api/jobs/sync-invoices", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ invoiceId: data.data.id }),
-          }).catch(() => {});
-        }
-        showToast(
-          "success",
-          editingInvoice
-            ? `Invoice ${data.data.invoiceNumber} diperbarui.`
-            : `Invoice ${data.data.invoiceNumber} berhasil dibuat${autoCreateJobOnSave ? " & dijadwalkan ke Job Board!" : "!"}`
-        );
-        setBuilderOpen(false);
-        setPreviewInvoice(data.data);
-        await onRefresh();
-      } else {
-        showToast("error", data.error || "Gagal menyimpan invoice.");
-      }
-    } catch (err) {
-      showToast("error", (err as Error).message);
-    } finally {
-      setSubmitting(false);
-    }
   };
 
   const handleMarkPaid = async (inv: Invoice) => {
@@ -864,470 +543,27 @@ export default function InvoicesPanel({
         </div>
       )}
 
-      {/* BUILDER MODAL */}
-      {builderOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
-          onClick={() => setBuilderOpen(false)}
-        >
-          <div
-            className="w-full max-w-4xl bg-white dark:bg-noir-900 border border-black/15 dark:border-white/15 rounded-sm p-6 space-y-6 my-auto max-h-[92vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between pb-3 border-b border-black/10 dark:border-white/10">
-              <div>
-                <span className="text-[10px] font-mono uppercase tracking-widest text-forest block">
-                  Invoice Builder
-                </span>
-                <h2 className="font-serif text-2xl text-noir-900 dark:text-offwhite">
-                  {editingInvoice ? `Edit ${editingInvoice.invoiceNumber}` : "Buat Invoice Baru"}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setBuilderOpen(false)}
-                className="p-1.5 text-noir-400 hover:text-noir-900 dark:hover:text-white"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveInvoice} className="space-y-6">
-              {/* Step 1: Pilih dari CRM atau Isi Klien */}
-              <div className="p-4 bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 rounded-sm space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <span className="text-xs font-medium text-noir-900 dark:text-offwhite">
-                    1. Data Klien & Tanggal
-                  </span>
-                  {inquiries.length > 0 && (
-                    <select
-                      value={form.inquiryId}
-                      onChange={(e) => handleSelectCrmClient(e.target.value)}
-                      className="bg-white dark:bg-noir-900 border border-forest/40 text-xs px-3 py-1.5 rounded-sm focus:outline-none"
-                    >
-                      <option value="">-- Ambil otomatis dari Klien CRM --</option>
-                      {inquiries.map((inq) => (
-                        <option key={inq.id} value={inq.id}>
-                          {inq.name} ({inq.service})
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label className="text-[10px] font-mono uppercase text-noir-400 block mb-1">
-                      Nomor Invoice *
-                    </label>
-                    <input
-                      required
-                      type="text"
-                      value={form.invoiceNumber}
-                      onChange={(e) => setForm({ ...form, invoiceNumber: e.target.value })}
-                      className="w-full bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 px-3 py-2 text-xs font-mono rounded-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[10px] font-mono uppercase text-noir-400 block mb-1">
-                      Tanggal Terbit *
-                    </label>
-                    <input
-                      required
-                      type="date"
-                      value={form.issueDate}
-                      onChange={(e) => setForm({ ...form, issueDate: e.target.value })}
-                      className="w-full bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 px-3 py-2 text-xs rounded-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[10px] font-mono uppercase text-noir-400 block mb-1">
-                      Jatuh Tempo *
-                    </label>
-                    <input
-                      required
-                      type="date"
-                      value={form.dueDate}
-                      onChange={(e) => setForm({ ...form, dueDate: e.target.value })}
-                      className="w-full bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 px-3 py-2 text-xs rounded-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[10px] font-mono uppercase text-noir-400 block mb-1">
-                      Nama Klien *
-                    </label>
-                    <input
-                      required
-                      type="text"
-                      value={form.clientName}
-                      onChange={(e) => setForm({ ...form, clientName: e.target.value })}
-                      className="w-full bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 px-3 py-2 text-xs rounded-sm"
-                      placeholder="Nama klien / instansi"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[10px] font-mono uppercase text-noir-400 block mb-1">
-                      WhatsApp Klien *
-                    </label>
-                    <input
-                      required
-                      type="text"
-                      value={form.clientWhatsapp}
-                      onChange={(e) => setForm({ ...form, clientWhatsapp: e.target.value })}
-                      className="w-full bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 px-3 py-2 text-xs rounded-sm"
-                      placeholder="+628..."
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[10px] font-mono uppercase text-noir-400 block mb-1">
-                      Email Klien
-                    </label>
-                    <input
-                      type="email"
-                      value={form.clientEmail}
-                      onChange={(e) => setForm({ ...form, clientEmail: e.target.value })}
-                      className="w-full bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 px-3 py-2 text-xs rounded-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[10px] font-mono uppercase text-noir-400 block mb-1">
-                      Kategori Layanan Utama *
-                    </label>
-                    <input
-                      required
-                      type="text"
-                      value={form.serviceName}
-                      onChange={(e) => setForm({ ...form, serviceName: e.target.value })}
-                      className="w-full bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 px-3 py-2 text-xs rounded-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[10px] font-mono uppercase text-noir-400 block mb-1">
-                      Tanggal Acara
-                    </label>
-                    <input
-                      type="text"
-                      value={form.eventDate}
-                      onChange={(e) => setForm({ ...form, eventDate: e.target.value })}
-                      className="w-full bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 px-3 py-2 text-xs rounded-sm"
-                      placeholder="Mis. 20 Agustus 2026"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[10px] font-mono uppercase text-noir-400 block mb-1">
-                      Lokasi / Alamat Klien
-                    </label>
-                    <input
-                      type="text"
-                      value={form.clientAddress}
-                      onChange={(e) => setForm({ ...form, clientAddress: e.target.value })}
-                      className="w-full bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 px-3 py-2 text-xs rounded-sm"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Step 2: Rincian Item */}
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-noir-900 dark:text-offwhite">
-                    2. Rincian Item Tagihan
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleAddItem()}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 bg-noir-900 text-offwhite dark:bg-offwhite dark:text-noir-900 text-[11px] rounded-sm"
-                  >
-                    <Plus size={13} />
-                    <span>Tambah Baris</span>
-                  </button>
-                </div>
-
-                {/* Quick Add Service Chips */}
-                {services.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[10px] font-mono text-noir-400 mr-1">
-                      Tambah cepat paket:
-                    </span>
-                    {services.slice(0, 6).map((srv) => (
-                      <button
-                        key={srv.id}
-                        type="button"
-                        onClick={() => handleAddItem(srv)}
-                        className="px-2 py-1 text-[10px] bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 hover:border-forest rounded-sm transition-colors"
-                      >
-                        + {srv.name}
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                <div className="space-y-2.5">
-                  {form.items.map((item, idx) => (
-                    <div
-                      key={item.id}
-                      className="p-3 bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 rounded-sm grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end"
-                    >
-                      <div className="sm:col-span-4">
-                        <label className="text-[9px] font-mono uppercase text-noir-400 block mb-1">
-                          Nama Item / Paket *
-                        </label>
-                        <input
-                          required
-                          type="text"
-                          value={item.title}
-                          onChange={(e) => {
-                            const next = [...form.items];
-                            next[idx] = { ...next[idx], title: e.target.value };
-                            setForm({ ...form, items: next });
-                          }}
-                          className="w-full bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 px-2.5 py-1.5 text-xs rounded-sm"
-                        />
-                      </div>
-                      <div className="sm:col-span-3">
-                        <label className="text-[9px] font-mono uppercase text-noir-400 block mb-1">
-                          Keterangan
-                        </label>
-                        <input
-                          type="text"
-                          value={item.description || ""}
-                          onChange={(e) => {
-                            const next = [...form.items];
-                            next[idx] = { ...next[idx], description: e.target.value };
-                            setForm({ ...form, items: next });
-                          }}
-                          placeholder="Durasi / cetak / dll"
-                          className="w-full bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 px-2.5 py-1.5 text-xs rounded-sm"
-                        />
-                      </div>
-                      <div className="sm:col-span-1">
-                        <label className="text-[9px] font-mono uppercase text-noir-400 block mb-1">
-                          Qty
-                        </label>
-                        <input
-                          type="number"
-                          min={1}
-                          value={item.qty}
-                          onChange={(e) => {
-                            const next = [...form.items];
-                            next[idx] = { ...next[idx], qty: Number(e.target.value) || 1 };
-                            setForm({ ...form, items: next });
-                          }}
-                          className="w-full bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 px-2 py-1.5 text-xs rounded-sm"
-                        />
-                      </div>
-                      <div className="sm:col-span-3">
-                        <label className="text-[9px] font-mono uppercase text-noir-400 block mb-1">
-                          Harga Satuan (Rp)
-                        </label>
-                        <input
-                          type="number"
-                          min={0}
-                          step={25000}
-                          value={item.unitPrice}
-                          onChange={(e) => {
-                            const next = [...form.items];
-                            next[idx] = {
-                              ...next[idx],
-                              unitPrice: Number(e.target.value) || 0,
-                            };
-                            setForm({ ...form, items: next });
-                          }}
-                          className="w-full bg-white dark:bg-noir-900 border border-black/10 dark:border-white/10 px-2.5 py-1.5 text-xs font-mono rounded-sm"
-                        />
-                      </div>
-                      <div className="sm:col-span-1 flex justify-end">
-                        <button
-                          type="button"
-                          disabled={form.items.length <= 1}
-                          onClick={() =>
-                            setForm({
-                              ...form,
-                              items: form.items.filter((_, i) => i !== idx),
-                            })
-                          }
-                          className="p-1.5 text-red-500 hover:text-red-700 disabled:opacity-30"
-                          title="Hapus baris"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Step 3: Pembayaran & Ringkasan */}
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
-                <div className="md:col-span-7 space-y-3">
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    <div>
-                      <label className="text-[10px] font-mono uppercase text-noir-400 block mb-1">
-                        Diskon (Rp)
-                      </label>
-                      <input
-                        type="number"
-                        min={0}
-                        step={25000}
-                        value={form.discount}
-                        onChange={(e) =>
-                          setForm({ ...form, discount: Number(e.target.value) || 0 })
-                        }
-                        className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-3 py-2 text-xs font-mono rounded-sm"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[10px] font-mono uppercase text-noir-400 block mb-1">
-                        Pajak (%)
-                      </label>
-                      <input
-                        type="number"
-                        min={0}
-                        max={100}
-                        value={form.taxPercent}
-                        onChange={(e) =>
-                          setForm({ ...form, taxPercent: Number(e.target.value) || 0 })
-                        }
-                        className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-3 py-2 text-xs font-mono rounded-sm"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[10px] font-mono uppercase text-noir-400 block mb-1">
-                        DP / Terbayar (Rp)
-                      </label>
-                      <input
-                        type="number"
-                        min={0}
-                        step={50000}
-                        value={form.paidAmount}
-                        onChange={(e) =>
-                          setForm({ ...form, paidAmount: Number(e.target.value) || 0 })
-                        }
-                        className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-3 py-2 text-xs font-mono rounded-sm"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[10px] font-mono uppercase text-noir-400 block mb-1">
-                        Status Invoice
-                      </label>
-                      <select
-                        value={form.status}
-                        onChange={(e) =>
-                          setForm({ ...form, status: e.target.value as InvoiceStatus })
-                        }
-                        className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-3 py-2 text-xs rounded-sm"
-                      >
-                        <option value="draft">Draft</option>
-                        <option value="sent">Terkirim</option>
-                        <option value="partial_paid">DP / Cicilan</option>
-                        <option value="paid">Lunas</option>
-                        <option value="overdue">Jatuh Tempo</option>
-                        <option value="cancelled">Dibatalkan</option>
-                      </select>
-                    </div>
-                    <div className="col-span-1 sm:col-span-2">
-                      <label className="text-[10px] font-mono uppercase text-noir-400 block mb-1">
-                        Metode Pembayaran
-                      </label>
-                      <input
-                        type="text"
-                        value={form.paymentMethod}
-                        onChange={(e) =>
-                          setForm({ ...form, paymentMethod: e.target.value })
-                        }
-                        className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-3 py-2 text-xs rounded-sm"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="text-[10px] font-mono uppercase text-noir-400 block mb-1">
-                      Syarat & Catatan Pembayaran
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={form.notes}
-                      onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                      className="w-full bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 px-3 py-2 text-xs rounded-sm"
-                    />
-                  </div>
-                </div>
-
-                {/* Live Total Box */}
-                <div className="md:col-span-5 p-4 bg-offwhite-alt dark:bg-noir-950 border border-black/10 dark:border-white/10 rounded-sm flex flex-col justify-between space-y-3">
-                  <div className="space-y-2 text-xs">
-                    <div className="flex items-center gap-2 text-forest font-mono text-[10px] uppercase pb-2 border-b border-black/10 dark:border-white/10">
-                      <Wallet size={13} />
-                      <span>Ringkasan Nominal</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-noir-500">Subtotal</span>
-                      <span className="font-mono">{formatRupiah(liveTotals.subtotal)}</span>
-                    </div>
-                    {liveTotals.discount > 0 && (
-                      <div className="flex justify-between text-red-600">
-                        <span>Diskon</span>
-                        <span className="font-mono">-{formatRupiah(liveTotals.discount)}</span>
-                      </div>
-                    )}
-                    {liveTotals.taxAmount > 0 && (
-                      <div className="flex justify-between">
-                        <span className="text-noir-500">Pajak ({form.taxPercent}%)</span>
-                        <span className="font-mono">{formatRupiah(liveTotals.taxAmount)}</span>
-                      </div>
-                    )}
-                    <div className="flex justify-between pt-2 border-t border-black/10 dark:border-white/10 font-semibold text-sm">
-                      <span>Total Tagihan</span>
-                      <span className="font-mono">{formatRupiah(liveTotals.total)}</span>
-                    </div>
-                    <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
-                      <span>Sudah Dibayar / DP</span>
-                      <span className="font-mono">{formatRupiah(liveTotals.paid)}</span>
-                    </div>
-                    <div className="flex justify-between pt-2 border-t border-black/10 dark:border-white/10 font-semibold text-amber-700 dark:text-amber-400">
-                      <span>Sisa Tagihan</span>
-                      <span className="font-mono">{formatRupiah(liveTotals.remaining)}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-black/10 dark:border-white/10">
-                {!editingInvoice ? (
-                  <label className="inline-flex items-center gap-2 text-xs text-noir-700 dark:text-noir-300 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={autoCreateJobOnSave}
-                      onChange={(e) => setAutoCreateJobOnSave(e.target.checked)}
-                      className="accent-forest"
-                    />
-                    <span>Otomatis buat Job &amp; Schedule sesuai tanggal acara</span>
-                  </label>
-                ) : (
-                  <div />
-                )}
-                <div className="flex justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setBuilderOpen(false)}
-                    className="px-4 py-2 text-xs border border-black/15 dark:border-white/15 rounded-sm"
-                  >
-                    Batal
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="inline-flex items-center gap-1.5 px-6 py-2.5 bg-forest text-white text-xs uppercase tracking-wider rounded-sm hover:bg-forest-light disabled:opacity-60"
-                  >
-                    <Check size={14} />
-                    <span>{submitting ? "Menyimpan..." : "Simpan & Lihat Invoice"}</span>
-                  </button>
-                </div>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {/* CANVA-STYLE INTERACTIVE INVOICE DESIGNER */}
+      <CanvaInvoiceDesigner
+        open={builderOpen}
+        editingInvoice={editingInvoice}
+        draftFromLead={activeDraftLead}
+        nextInvoiceNumber={nextInvoiceNumber}
+        inquiries={inquiries}
+        services={services}
+        settings={settings}
+        onClose={() => {
+          setBuilderOpen(false);
+          setActiveDraftLead(null);
+        }}
+        onSaved={async (saved) => {
+          setBuilderOpen(false);
+          setActiveDraftLead(null);
+          setPreviewInvoice(saved);
+          await onRefresh();
+        }}
+        showToast={showToast}
+      />
 
       {/* PREVIEW & PRINTABLE PDF MODAL */}
       {previewInvoice && (
@@ -1366,6 +602,18 @@ export default function InvoicesPanel({
                 </a>
                 <button
                   type="button"
+                  onClick={() => {
+                    const target = previewInvoice;
+                    setPreviewInvoice(null);
+                    openEditBuilder(target);
+                  }}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white text-xs rounded-sm"
+                >
+                  <Edit size={13} />
+                  <span>Edit di Kanvas</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => window.print()}
                   className="inline-flex items-center gap-1 px-3 py-1.5 bg-white text-noir-900 hover:bg-offwhite text-xs font-medium rounded-sm"
                 >
@@ -1382,242 +630,378 @@ export default function InvoicesPanel({
               </div>
             </div>
 
-            {/* Printable Official Invoice Document (Matches Delapan Belas PDF Template) */}
-            <div className="invoice-printable-area p-8 sm:p-12 bg-white text-[#111111] font-sans">
-              {/* Top Header: Delapan Belas Logo + Invoice Meta */}
-              <div className="flex flex-col sm:flex-row justify-between items-start gap-6 mb-10">
-                <div>
-                  <Image
-                    src="/logo.png"
-                    alt="Delapan Belas"
-                    width={180}
-                    height={95}
-                    unoptimized
-                    style={{
-                      filter:
-                        "brightness(0) saturate(100%) invert(18%) sepia(28%) saturate(900%) hue-rotate(62deg) brightness(92%) contrast(95%)",
-                    }}
-                    className="h-16 sm:h-20 w-auto object-contain"
-                  />
-                </div>
+            {/* Printable Official Invoice Document (Matches Delapan Belas PDF + Canva Design) */}
+            {(() => {
+              const d = previewInvoice.design || {};
+              const pAccent = d.accentColor || "#3f72b5";
+              const pHeaderBg = d.tableHeaderBg || "#283039";
+              const pStyles = d.fieldStyles || {};
+              const pLogoFilter =
+                d.logoTone === "dark"
+                  ? "brightness(0)"
+                  : "brightness(0) saturate(100%) invert(18%) sepia(28%) saturate(900%) hue-rotate(62deg) brightness(92%) contrast(95%)";
+              const showBank =
+                d.showBankOnCanvas !== undefined
+                  ? d.showBankOnCanvas
+                  : false;
+              const showNotes =
+                d.showNotesOnCanvas !== undefined
+                  ? d.showNotesOnCanvas
+                  : Boolean(previewInvoice.notes);
 
-                <div className="sm:text-right w-full sm:w-auto sm:min-w-[270px]">
-                  <h2 className="text-[26px] font-bold text-[#3f72b5] leading-none mb-4">
-                    Invoice
-                  </h2>
-                  <table className="w-full text-[11px] text-[#222222] border-collapse">
-                    <tbody>
-                      <tr>
-                        <td className="py-0.5 pr-6 text-left sm:text-right text-[#333333]">
-                          Referensi
-                        </td>
-                        <td className="py-0.5 text-right font-medium">
-                          {previewInvoice.invoiceNumber}
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="py-0.5 pr-6 text-left sm:text-right text-[#333333]">
-                          Tanggal
-                        </td>
-                        <td className="py-0.5 text-right">
-                          {formatDateSlash(previewInvoice.issueDate)}
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="py-0.5 pr-6 text-left sm:text-right text-[#333333]">
-                          Tgl. Jatuh Tempo
-                        </td>
-                        <td className="py-0.5 text-right">
-                          {formatDateSlash(previewInvoice.dueDate)}
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+              return (
+                <div
+                  style={{ fontFamily: getCssFontFamily(d.fontFamily || "sans") }}
+                  className="invoice-printable-area relative p-8 sm:p-12 bg-white text-[#111111]"
+                >
+                  {/* Top Header */}
+                  <div className="flex flex-col sm:flex-row justify-between items-start gap-6 mb-10">
+                    <div>
+                      {d.logoTone !== "hidden" && (
+                        <Image
+                          src="/logo.png"
+                          alt="Delapan Belas"
+                          width={180}
+                          height={95}
+                          unoptimized
+                          style={{ filter: pLogoFilter }}
+                          className="h-16 sm:h-20 w-auto object-contain"
+                        />
+                      )}
+                    </div>
 
-              {/* Informasi Perusahaan & Tagihan Kepada */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 sm:gap-12 mb-10 text-[11px]">
-                <div>
-                  <h3 className="font-bold text-[11px] text-[#111111] pb-1.5 border-b-2 border-[#111111]">
-                    Informasi Perusahaan
-                  </h3>
-                  <div className="pt-3 space-y-0.5 text-[#333333] leading-relaxed">
-                    <p className="font-bold text-[12px] text-[#3f72b5] pb-1">
-                      {settings?.domain || "delapanbelas.pro"}
-                    </p>
-                    <p>{settings?.location || "Jl. Pd. Cikampek, E7 no 23"}</p>
-                    <p>Telp: {settings?.whatsappNumber || "087889642204"}</p>
-                    <p>Email: {settings?.contactEmail || "delapanbelas.pro@gmail.com"}</p>
-                  </div>
-                </div>
-
-                <div>
-                  <h3 className="font-bold text-[11px] text-[#111111] pb-1.5 border-b-2 border-[#111111]">
-                    Tagihan Kepada
-                  </h3>
-                  <div className="pt-3 space-y-0.5 text-[#333333] leading-relaxed">
-                    <p className="font-bold text-[12px] text-[#3f72b5] pb-1">
-                      {previewInvoice.clientName}
-                    </p>
-                    {previewInvoice.clientAddress && (
-                      <p>{previewInvoice.clientAddress}</p>
-                    )}
-                    {previewInvoice.clientWhatsapp && (
-                      <p>Telp / WA: {previewInvoice.clientWhatsapp}</p>
-                    )}
-                    {previewInvoice.clientEmail && (
-                      <p>Email: {previewInvoice.clientEmail}</p>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Items Table Matching PDF Design */}
-              <div className="overflow-x-auto mb-5">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="bg-[#283039] text-white text-[11px] font-semibold">
-                      <th className="py-2.5 px-3 w-[25%]">Produk</th>
-                      <th className="py-2.5 px-3 w-[35%]">Deskripsi</th>
-                      <th className="py-2.5 px-3 text-center w-[12%]">Kuantitas</th>
-                      <th className="py-2.5 px-3 text-right w-[14%]">Harga</th>
-                      <th className="py-2.5 px-3 text-right w-[14%]">Jumlah</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {previewInvoice.items.map((item, idx) => (
-                      <tr
-                        key={item.id}
-                        className={`text-[11px] text-[#222222] border-t-2 border-white ${
-                          idx % 2 === 0 ? "bg-[#e9eaec]" : "bg-[#f3f4f6]"
-                        }`}
+                    <div className="sm:text-right w-full sm:w-auto sm:min-w-[270px]">
+                      <h2
+                        style={{
+                          color: pAccent,
+                          fontSize: "26px",
+                          fontWeight: 700,
+                          ...buildTextStyleCss(pStyles.invoiceTitle, d.fontFamily),
+                        }}
+                        className="leading-none mb-4"
                       >
-                        <td className="py-2.5 px-3 align-top font-normal">
-                          {item.title}
-                        </td>
-                        <td className="py-2.5 px-3 align-top text-[#333333]">
-                          {item.description || previewInvoice.serviceName}
-                        </td>
-                        <td className="py-2.5 px-3 align-top text-center">
-                          {item.qty}
-                        </td>
-                        <td className="py-2.5 px-3 align-top text-right tabular-nums">
-                          {formatNumberId(item.unitPrice)}
-                        </td>
-                        <td className="py-2.5 px-3 align-top text-right tabular-nums">
-                          {formatNumberId(item.qty * item.unitPrice)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Subtotal & Total Block */}
-              <div className="flex justify-end mb-4">
-                <div className="w-full sm:w-[310px] space-y-2 text-[#111111]">
-                  <div className="flex justify-between items-center text-[11px] font-bold">
-                    <span>Subtotal</span>
-                    <span className="tabular-nums">
-                      {formatRpId(previewInvoice.subtotal)}
-                    </span>
+                        Invoice
+                      </h2>
+                      <table className="w-full text-[11px] text-[#222222] border-collapse">
+                        <tbody>
+                          <tr>
+                            <td className="py-0.5 pr-6 text-left sm:text-right text-[#333333]">
+                              Referensi
+                            </td>
+                            <td
+                              style={buildTextStyleCss(pStyles.reference, d.fontFamily)}
+                              className="py-0.5 text-right font-medium"
+                            >
+                              {previewInvoice.invoiceNumber}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="py-0.5 pr-6 text-left sm:text-right text-[#333333]">
+                              Tanggal
+                            </td>
+                            <td className="py-0.5 text-right">
+                              {formatDateSlash(previewInvoice.issueDate)}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="py-0.5 pr-6 text-left sm:text-right text-[#333333]">
+                              Tgl. Jatuh Tempo
+                            </td>
+                            <td className="py-0.5 text-right">
+                              {formatDateSlash(previewInvoice.dueDate)}
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
 
-                  {previewInvoice.discount > 0 && (
-                    <div className="flex justify-between items-center text-[11px] text-red-600">
-                      <span>Diskon</span>
-                      <span className="tabular-nums">
-                        -{formatRpId(previewInvoice.discount)}
-                      </span>
+                  {/* Informasi Perusahaan & Tagihan Kepada */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 sm:gap-12 mb-10 text-[11px]">
+                    <div>
+                      <h3 className="font-bold text-[11px] text-[#111111] pb-1.5 border-b-2 border-[#111111]">
+                        Informasi Perusahaan
+                      </h3>
+                      <div className="pt-3 space-y-0.5 text-[#333333] leading-relaxed">
+                        <p
+                          style={{
+                            color: pAccent,
+                            fontWeight: 700,
+                            fontSize: "12px",
+                            ...buildTextStyleCss(pStyles.companyDomain, d.fontFamily),
+                          }}
+                          className="pb-1"
+                        >
+                          {d.companyDomain || settings?.domain || DEFAULT_COMPANY_INFO.domain}
+                        </p>
+                        <p style={buildTextStyleCss(pStyles.companyInfo, d.fontFamily)}>
+                          {d.companyAddress || DEFAULT_COMPANY_INFO.address}
+                        </p>
+                        <p style={buildTextStyleCss(pStyles.companyInfo, d.fontFamily)}>
+                          Telp: {d.companyPhone || DEFAULT_COMPANY_INFO.phone}
+                        </p>
+                        <p style={buildTextStyleCss(pStyles.companyInfo, d.fontFamily)}>
+                          Email: {d.companyEmail || DEFAULT_COMPANY_INFO.email}
+                        </p>
+                      </div>
                     </div>
-                  )}
 
-                  {previewInvoice.taxPercent > 0 && (
-                    <div className="flex justify-between items-center text-[11px]">
-                      <span>Pajak ({previewInvoice.taxPercent}%)</span>
-                      <span className="tabular-nums">
-                        {formatRpId(
-                          Math.round(
-                            ((previewInvoice.subtotal - previewInvoice.discount) *
-                              previewInvoice.taxPercent) /
-                              100
-                          )
+                    <div>
+                      <h3 className="font-bold text-[11px] text-[#111111] pb-1.5 border-b-2 border-[#111111]">
+                        Tagihan Kepada
+                      </h3>
+                      <div className="pt-3 space-y-0.5 text-[#333333] leading-relaxed">
+                        <p
+                          style={{
+                            color: pAccent,
+                            fontWeight: 700,
+                            fontSize: "12px",
+                            ...buildTextStyleCss(pStyles.clientName, d.fontFamily),
+                          }}
+                          className="pb-1"
+                        >
+                          {previewInvoice.clientName}
+                        </p>
+                        {previewInvoice.clientAddress ? (
+                          <p
+                            style={buildTextStyleCss(pStyles.clientAddress, d.fontFamily)}
+                            className="whitespace-pre-line"
+                          >
+                            {previewInvoice.clientAddress}
+                          </p>
+                        ) : previewInvoice.clientWhatsapp ? (
+                          <p>Telp: {previewInvoice.clientWhatsapp}</p>
+                        ) : null}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Items Table */}
+                  <div className="overflow-x-auto mb-5">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr
+                          style={{ backgroundColor: pHeaderBg }}
+                          className="text-white text-[11px] font-semibold"
+                        >
+                          <th className="py-2.5 px-3 w-[25%]">Produk</th>
+                          <th className="py-2.5 px-3 w-[35%]">Deskripsi</th>
+                          <th className="py-2.5 px-3 text-center w-[12%]">Kuantitas</th>
+                          <th className="py-2.5 px-3 text-right w-[14%]">Harga</th>
+                          <th className="py-2.5 px-3 text-right w-[14%]">Jumlah</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {previewInvoice.items.map((item, idx) => (
+                          <tr
+                            key={item.id}
+                            style={buildTextStyleCss(pStyles.tableText, d.fontFamily)}
+                            className={`text-[11px] text-[#222222] border-t-2 border-white ${
+                              idx % 2 === 0 ? "bg-[#e9eaec]" : "bg-[#f3f4f6]"
+                            }`}
+                          >
+                            <td className="py-2.5 px-3 align-top font-normal">
+                              {item.title}
+                            </td>
+                            <td className="py-2.5 px-3 align-top text-[#333333]">
+                              {item.description || previewInvoice.serviceName}
+                            </td>
+                            <td className="py-2.5 px-3 align-top text-center">
+                              {item.qty}
+                            </td>
+                            <td className="py-2.5 px-3 align-top text-right tabular-nums">
+                              {formatNumberId(item.unitPrice)}
+                            </td>
+                            <td className="py-2.5 px-3 align-top text-right tabular-nums">
+                              {formatNumberId(item.qty * item.unitPrice)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Subtotal & Total */}
+                  <div className="flex justify-end mb-4">
+                    <div className="w-full sm:w-[310px] space-y-2 text-[#111111]">
+                      <div className="flex justify-between items-center text-[11px] font-bold">
+                        <span>Subtotal</span>
+                        <span className="tabular-nums">
+                          {formatRpId(previewInvoice.subtotal)}
+                        </span>
+                      </div>
+
+                      {previewInvoice.discount > 0 && (
+                        <div className="flex justify-between items-center text-[11px] text-red-600">
+                          <span>Diskon</span>
+                          <span className="tabular-nums">
+                            -{formatRpId(previewInvoice.discount)}
+                          </span>
+                        </div>
+                      )}
+
+                      {previewInvoice.taxPercent > 0 && (
+                        <div className="flex justify-between items-center text-[11px]">
+                          <span>Pajak ({previewInvoice.taxPercent}%)</span>
+                          <span className="tabular-nums">
+                            {formatRpId(
+                              Math.round(
+                                ((previewInvoice.subtotal - previewInvoice.discount) *
+                                  previewInvoice.taxPercent) /
+                                  100
+                              )
+                            )}
+                          </span>
+                        </div>
+                      )}
+
+                      <div className="flex justify-between items-baseline pt-1 text-[15px] font-bold">
+                        <span className="border-b-2 border-[#111111] pb-0.5">Total</span>
+                        <span className="border-b-2 border-[#111111] pb-0.5 tabular-nums">
+                          {formatRpId(previewInvoice.total)}
+                        </span>
+                      </div>
+
+                      {previewInvoice.paidAmount > 0 && (
+                        <div className="pt-2 space-y-1 text-[11px]">
+                          <div className="flex justify-between text-emerald-700">
+                            <span>Sudah Dibayar (DP)</span>
+                            <span className="tabular-nums">
+                              {formatRpId(previewInvoice.paidAmount)}
+                            </span>
+                          </div>
+                          <div className="flex justify-between font-bold text-[#111111]">
+                            <span>Sisa Tagihan</span>
+                            <span className="tabular-nums">
+                              {formatRpId(
+                                Math.max(0, previewInvoice.total - previewInvoice.paidAmount)
+                              )}
+                            </span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Terbilang */}
+                  <div
+                    style={buildTextStyleCss(pStyles.terbilang, d.fontFamily)}
+                    className="mb-10 text-[11px] text-[#111111]"
+                  >
+                    <p className="font-semibold">Terbilang</p>
+                    <p className="mt-0.5 opacity-90">
+                      {terbilangRupiah(previewInvoice.total)}
+                    </p>
+                  </div>
+
+                  {/* Signature & Optional Bank/Notes */}
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 items-end pt-2">
+                    <div className="sm:col-span-7 space-y-2.5 text-[10.5px] text-[#444444]">
+                      {showBank && settings?.bankAccountNumber && (
+                        <div className="space-y-0.5">
+                          <p className="font-semibold text-[#111111]">
+                            Pembayaran Transfer:
+                          </p>
+                          <p>
+                            {settings.bankName || "BCA"} — {settings.bankAccountNumber} (a.n.{" "}
+                            {settings.bankAccountHolder || settings.studioName})
+                          </p>
+                        </div>
+                      )}
+                      {showNotes && previewInvoice.notes && (
+                        <div
+                          style={buildTextStyleCss(pStyles.notes, d.fontFamily)}
+                          className="leading-relaxed"
+                        >
+                          <p className="font-semibold text-[#111111]">Catatan:</p>
+                          <p>{previewInvoice.notes}</p>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="sm:col-span-5 text-center sm:pl-12">
+                      <p className="text-[11px] text-[#111111]">Dengan Hormat,</p>
+                      <div className="h-20 relative flex items-center justify-center">
+                        {d.showSignatureStamp && (
+                          <div
+                            style={{ borderColor: pAccent, color: pAccent }}
+                            className="border-2 rounded-full w-16 h-16 flex flex-col items-center justify-center text-[7px] font-mono uppercase tracking-wider -rotate-12 opacity-80 select-none"
+                          >
+                            <span className="font-bold">DELAPAN BELAS</span>
+                            <span>OFFICIAL</span>
+                          </div>
                         )}
-                      </span>
-                    </div>
-                  )}
-
-                  <div className="flex justify-between items-baseline pt-1 text-[15px] font-bold">
-                    <span className="border-b-2 border-[#111111] pb-0.5">Total</span>
-                    <span className="border-b-2 border-[#111111] pb-0.5 tabular-nums">
-                      {formatRpId(previewInvoice.total)}
-                    </span>
-                  </div>
-
-                  {previewInvoice.paidAmount > 0 && (
-                    <div className="pt-2 space-y-1 text-[11px]">
-                      <div className="flex justify-between text-emerald-700">
-                        <span>Sudah Dibayar (DP)</span>
-                        <span className="tabular-nums">
-                          {formatRpId(previewInvoice.paidAmount)}
+                      </div>
+                      <div>
+                        <span
+                          style={buildTextStyleCss(pStyles.signer, d.fontFamily)}
+                          className="inline-block border-b border-[#111111] px-2 pb-0.5 text-[11px] font-medium text-[#111111]"
+                        >
+                          {d.signerName || DEFAULT_COMPANY_INFO.signerName}
                         </span>
                       </div>
-                      <div className="flex justify-between font-bold text-[#111111]">
-                        <span>Sisa Tagihan</span>
-                        <span className="tabular-nums">
-                          {formatRpId(
-                            Math.max(0, previewInvoice.total - previewInvoice.paidAmount)
-                          )}
-                        </span>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Terbilang */}
-              <div className="mb-10 text-[11px] text-[#111111]">
-                <p className="font-semibold">Terbilang</p>
-                <p className="text-[#222222] mt-0.5">
-                  {terbilangRupiah(previewInvoice.total)}
-                </p>
-              </div>
-
-              {/* Bottom Signature + Optional Bank & Notes */}
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 items-end pt-2">
-                <div className="sm:col-span-7 space-y-2.5 text-[10.5px] text-[#444444]">
-                  {settings?.bankAccountNumber && (
-                    <div className="space-y-0.5">
-                      <p className="font-semibold text-[#111111]">
-                        Pembayaran Transfer:
-                      </p>
-                      <p>
-                        {settings.bankName || "BCA"} — {settings.bankAccountNumber} (a.n.{" "}
-                        {settings.bankAccountHolder || settings.studioName})
+                      <p
+                        style={buildTextStyleCss(pStyles.signer, d.fontFamily)}
+                        className="text-[11px] text-[#222222] mt-0.5"
+                      >
+                        {d.signerRole || DEFAULT_COMPANY_INFO.signerRole}
                       </p>
                     </div>
-                  )}
-                  {previewInvoice.notes && (
-                    <div className="leading-relaxed">
-                      <p className="font-semibold text-[#111111]">Catatan:</p>
-                      <p>{previewInvoice.notes}</p>
-                    </div>
-                  )}
-                </div>
-
-                <div className="sm:col-span-5 text-center sm:pl-12">
-                  <p className="text-[11px] text-[#111111]">Dengan Hormat,</p>
-                  <div className="h-20" />
-                  <div>
-                    <span className="inline-block border-b border-[#111111] px-2 pb-0.5 text-[11px] font-medium text-[#111111]">
-                      Delapanbelas.Pro
-                    </span>
                   </div>
-                  <p className="text-[11px] text-[#222222] mt-0.5">Finance Dept</p>
+
+                  {/* Render Saved Custom Free-Form Elements (Text Boxes, Stamps, Boxes, Dividers) */}
+                  {(d.elements || []).map((el) => (
+                    <div
+                      key={el.id}
+                      style={{
+                        position: "absolute",
+                        left: `${el.x}px`,
+                        top: `${el.y}px`,
+                        width: `${el.width}px`,
+                        transform: el.rotation ? `rotate(${el.rotation}deg)` : undefined,
+                      }}
+                    >
+                      {el.kind === "divider" ? (
+                        <div
+                          style={{
+                            borderBottom: `2px solid ${el.borderColor || "#111111"}`,
+                          }}
+                          className="w-full my-2"
+                        />
+                      ) : (
+                        <div
+                          style={{
+                            backgroundColor:
+                              el.bgColor && el.bgColor !== "transparent"
+                                ? el.bgColor
+                                : undefined,
+                            border:
+                              el.kind === "stamp"
+                                ? `3px solid ${el.borderColor || el.color || "#047857"}`
+                                : el.kind === "box" ||
+                                  (el.borderColor && el.borderColor !== "transparent")
+                                ? `1px solid ${el.borderColor || "#d1d5db"}`
+                                : undefined,
+                            padding:
+                              el.kind === "stamp"
+                                ? "4px 10px"
+                                : el.kind === "box" ||
+                                  (el.bgColor && el.bgColor !== "transparent")
+                                ? "8px 10px"
+                                : "2px 4px",
+                            borderRadius: el.kind === "stamp" ? "4px" : "2px",
+                            whiteSpace: "pre-wrap",
+                            ...buildTextStyleCss(el, d.fontFamily),
+                          }}
+                        >
+                          {el.text}
+                        </div>
+                      )}
+                    </div>
+                  ))}
                 </div>
-              </div>
-            </div>
+              );
+            })()}
           </div>
         </div>
       )}
