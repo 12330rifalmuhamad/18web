@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import {
   AlertTriangle,
@@ -44,6 +44,7 @@ import {
 } from "@/lib/types";
 import CanvaInvoiceDesigner from "./CanvaInvoiceDesigner";
 import JobFormModal from "./JobFormModal";
+import { exportInvoiceToPdf } from "@/lib/printInvoice";
 
 interface InvoicesPanelProps {
   invoices: Invoice[];
@@ -117,6 +118,7 @@ export default function InvoicesPanel({
   const [builderOpen, setBuilderOpen] = useState(false);
   const [editingInvoice, setEditingInvoice] = useState<Invoice | null>(null);
   const [previewInvoice, setPreviewInvoice] = useState<Invoice | null>(null);
+  const previewPrintRef = useRef<HTMLDivElement>(null);
   const [activeDraftLead, setActiveDraftLead] = useState<Inquiry | null>(null);
   const [jobModalInvoice, setJobModalInvoice] = useState<Invoice | null>(null);
 
@@ -614,11 +616,16 @@ export default function InvoicesPanel({
                 </button>
                 <button
                   type="button"
-                  onClick={() => window.print()}
+                  onClick={() =>
+                    exportInvoiceToPdf(
+                      previewPrintRef.current,
+                      `${previewInvoice.invoiceNumber} - ${previewInvoice.clientName}`
+                    )
+                  }
                   className="inline-flex items-center gap-1 px-3 py-1.5 bg-white text-noir-900 hover:bg-offwhite text-xs font-medium rounded-sm"
                 >
                   <Printer size={13} />
-                  <span>Print / Simpan PDF</span>
+                  <span>Export PDF / Print</span>
                 </button>
                 <button
                   type="button"
@@ -651,11 +658,12 @@ export default function InvoicesPanel({
 
               return (
                 <div
+                  ref={previewPrintRef}
                   style={{ fontFamily: getCssFontFamily(d.fontFamily || "sans") }}
                   className="invoice-printable-area relative p-8 sm:p-12 bg-white text-[#111111]"
                 >
                   {/* Top Header */}
-                  <div className="flex flex-col sm:flex-row justify-between items-start gap-6 mb-10">
+                  <div className="invoice-header-row flex flex-col sm:flex-row justify-between items-start gap-6 mb-10">
                     <div>
                       {d.logoTone !== "hidden" && (
                         <Image
@@ -717,7 +725,7 @@ export default function InvoicesPanel({
                   </div>
 
                   {/* Informasi Perusahaan & Tagihan Kepada */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 sm:gap-12 mb-10 text-[11px]">
+                  <div className="invoice-two-col grid grid-cols-1 sm:grid-cols-2 gap-8 sm:gap-12 mb-10 text-[11px]">
                     <div>
                       <h3 className="font-bold text-[11px] text-[#111111] pb-1.5 border-b-2 border-[#111111]">
                         Informasi Perusahaan
@@ -883,20 +891,31 @@ export default function InvoicesPanel({
                     </div>
                   </div>
 
-                  {/* Terbilang */}
-                  <div
-                    style={buildTextStyleCss(pStyles.terbilang, d.fontFamily)}
-                    className="mb-10 text-[11px] text-[#111111]"
-                  >
-                    <p className="font-semibold">Terbilang</p>
-                    <p className="mt-0.5 opacity-90">
-                      {terbilangRupiah(previewInvoice.total)}
-                    </p>
+                  {/* Terbilang + Auto Red LUNAS Stamp if Paid */}
+                  <div className="flex items-start justify-between gap-4 mb-10">
+                    <div
+                      style={buildTextStyleCss(pStyles.terbilang, d.fontFamily)}
+                      className="text-[11px] text-[#111111]"
+                    >
+                      <p className="font-semibold">Terbilang</p>
+                      <p className="mt-0.5 opacity-90">
+                        {terbilangRupiah(previewInvoice.total)}
+                      </p>
+                    </div>
+
+                    {previewInvoice.status === "paid" &&
+                      !(d.elements || []).some(
+                        (el) => el.kind === "stamp" && /lunas/i.test(el.text || "")
+                      ) && (
+                        <div className="border-[3px] border-[#dc2626] text-[#dc2626] font-bold tracking-[0.22em] uppercase px-4 py-1 rounded-[4px] -rotate-6 text-base select-none shrink-0">
+                          LUNAS
+                        </div>
+                      )}
                   </div>
 
                   {/* Signature & Optional Bank/Notes */}
-                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 items-end pt-2">
-                    <div className="sm:col-span-7 space-y-2.5 text-[10.5px] text-[#444444]">
+                  <div className="invoice-sign-grid grid grid-cols-1 sm:grid-cols-12 gap-6 items-end pt-2">
+                    <div className="invoice-sign-left sm:col-span-7 space-y-2.5 text-[10.5px] text-[#444444]">
                       {showBank && settings?.bankAccountNumber && (
                         <div className="space-y-0.5">
                           <p className="font-semibold text-[#111111]">
@@ -919,17 +938,19 @@ export default function InvoicesPanel({
                       )}
                     </div>
 
-                    <div className="sm:col-span-5 text-center sm:pl-12">
+                    <div className="invoice-sign-right sm:col-span-5 text-center sm:pl-12">
                       <p className="text-[11px] text-[#111111]">Dengan Hormat,</p>
                       <div className="h-20 relative flex items-center justify-center">
-                        {d.showSignatureStamp && (
-                          <div
-                            style={{ borderColor: pAccent, color: pAccent }}
-                            className="border-2 rounded-full w-16 h-16 flex flex-col items-center justify-center text-[7px] font-mono uppercase tracking-wider -rotate-12 opacity-80 select-none"
-                          >
-                            <span className="font-bold">DELAPAN BELAS</span>
-                            <span>OFFICIAL</span>
-                          </div>
+                        {d.showSignatureStamp !== false && (
+                          <Image
+                            src="/logo.png"
+                            alt="Tanda Tangan Delapan Belas"
+                            width={130}
+                            height={70}
+                            unoptimized
+                            style={{ filter: pLogoFilter }}
+                            className="h-14 w-auto object-contain opacity-90 select-none pointer-events-none"
+                          />
                         )}
                       </div>
                       <div>

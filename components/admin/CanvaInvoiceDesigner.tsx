@@ -52,6 +52,7 @@ import {
   INVOICE_FONT_OPTIONS,
   terbilangRupiah,
 } from "@/lib/invoiceFormat";
+import { exportInvoiceToPdf } from "@/lib/printInvoice";
 
 interface CanvaInvoiceDesignerProps {
   open: boolean;
@@ -294,7 +295,7 @@ export default function CanvaInvoiceDesigner({
     accentColor: "#3f72b5",
     tableHeaderBg: "#283039",
     logoTone: "forest",
-    showSignatureStamp: false,
+    showSignatureStamp: true,
     showBankOnCanvas: false,
     showNotesOnCanvas: false,
     companyDomain: settings?.domain || DEFAULT_COMPANY_INFO.domain,
@@ -345,7 +346,7 @@ export default function CanvaInvoiceDesigner({
       accentColor: "#3f72b5",
       tableHeaderBg: "#283039",
       logoTone: "forest",
-      showSignatureStamp: false,
+      showSignatureStamp: true,
       showBankOnCanvas: false,
       showNotesOnCanvas: false,
       companyDomain: settings?.domain || DEFAULT_COMPANY_INFO.domain,
@@ -669,13 +670,13 @@ export default function CanvaInvoiceDesigner({
         x: 520,
         y: 730 + offset,
         width: 150,
-        text: form.status === "paid" ? "LUNAS" : "RESMI",
+        text: "LUNAS",
         fontFamily: "display",
         fontSize: 18,
         bold: true,
         align: "center",
-        color: form.status === "paid" ? "#047857" : accentColor,
-        borderColor: form.status === "paid" ? "#047857" : accentColor,
+        color: "#dc2626",
+        borderColor: "#dc2626",
         bgColor: "transparent",
         rotation: -8,
       };
@@ -951,11 +952,16 @@ export default function CanvaInvoiceDesigner({
 
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={() =>
+              exportInvoiceToPdf(
+                canvasRef.current,
+                `${form.invoiceNumber} - ${form.clientName}`
+              )
+            }
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-white/10 hover:bg-white/20 text-xs transition-colors"
           >
             <Printer size={14} />
-            <span className="hidden sm:inline">Print / PDF</span>
+            <span className="hidden sm:inline">Export PDF</span>
           </button>
 
           <button
@@ -1263,8 +1269,8 @@ export default function CanvaInvoiceDesigner({
                     onClick={() => addCanvasElement("stamp")}
                     className="w-full flex items-center gap-2 px-3 py-2 rounded bg-[#31333A] hover:bg-[#3B3E47] border border-white/10 text-xs text-white"
                   >
-                    <Stamp size={14} className="text-amber-400" />
-                    <span>+ Stempel (LUNAS / RESMI)</span>
+                    <Stamp size={14} className="text-red-400" />
+                    <span>+ Stempel LUNAS (Merah)</span>
                   </button>
                   <button
                     type="button"
@@ -1438,13 +1444,13 @@ export default function CanvaInvoiceDesigner({
                 <label className="flex items-center gap-2 pt-2 border-t border-white/10 cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={Boolean(design.showSignatureStamp)}
+                    checked={design.showSignatureStamp !== false}
                     onChange={(e) =>
                       setDesign({ ...design, showSignatureStamp: e.target.checked })
                     }
                     className="accent-emerald-400"
                   />
-                  <span>Tampilkan Stempel Resmi di Tanda Tangan</span>
+                  <span>Tampilkan Logo di Tanda Tangan</span>
                 </label>
               </div>
             )}
@@ -1696,7 +1702,7 @@ export default function CanvaInvoiceDesigner({
             className="invoice-printable-area invoice-modal-card relative w-full max-w-[794px] min-h-[1060px] bg-white text-[#111111] shadow-[0_12px_42px_rgba(0,0,0,0.22)] p-8 sm:p-12 md:p-14 transition-transform"
           >
             {/* Header Row */}
-            <div className="flex flex-col sm:flex-row justify-between items-start gap-6 mb-10">
+            <div className="invoice-header-row flex flex-col sm:flex-row justify-between items-start gap-6 mb-10">
               <div>
                 {design.logoTone !== "hidden" && (
                   <Image
@@ -1779,7 +1785,7 @@ export default function CanvaInvoiceDesigner({
             </div>
 
             {/* 2-Column Company & Client Section */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 sm:gap-12 mb-10 text-[11px]">
+            <div className="invoice-two-col grid grid-cols-1 sm:grid-cols-2 gap-8 sm:gap-12 mb-10 text-[11px]">
               <div>
                 <h3 className="font-bold text-[11px] text-[#111111] pb-1.5 border-b-2 border-[#111111]">
                   Informasi Perusahaan
@@ -2068,26 +2074,37 @@ export default function CanvaInvoiceDesigner({
               </div>
             </div>
 
-            {/* Terbilang */}
-            <div
-              onClick={(e) => {
-                e.stopPropagation();
-                setSelected({ type: "field", key: "terbilang", label: "Terbilang" });
-              }}
-              style={buildTextStyleCss(fieldStyles.terbilang, design.fontFamily)}
-              className={`mb-12 text-[11px] text-[#111111] cursor-pointer rounded-[2px] px-1 -mx-1 py-0.5 ${
-                selected?.type === "field" && selected.key === "terbilang"
-                  ? "ring-2 ring-[#3f72b5]"
-                  : "hover:ring-1 hover:ring-dashed hover:ring-[#3f72b5]/60"
-              }`}
-            >
-              <p className="font-semibold">Terbilang</p>
-              <p className="mt-0.5 opacity-90">{terbilangRupiah(liveTotals.total)}</p>
+            {/* Terbilang + Auto Red LUNAS Stamp if Paid */}
+            <div className="flex items-start justify-between gap-4 mb-10">
+              <div
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSelected({ type: "field", key: "terbilang", label: "Terbilang" });
+                }}
+                style={buildTextStyleCss(fieldStyles.terbilang, design.fontFamily)}
+                className={`text-[11px] text-[#111111] cursor-pointer rounded-[2px] px-1 -mx-1 py-0.5 ${
+                  selected?.type === "field" && selected.key === "terbilang"
+                    ? "ring-2 ring-[#3f72b5]"
+                    : "hover:ring-1 hover:ring-dashed hover:ring-[#3f72b5]/60"
+                }`}
+              >
+                <p className="font-semibold">Terbilang</p>
+                <p className="mt-0.5 opacity-90">{terbilangRupiah(liveTotals.total)}</p>
+              </div>
+
+              {form.status === "paid" &&
+                !elements.some(
+                  (el) => el.kind === "stamp" && /lunas/i.test(el.text || "")
+                ) && (
+                  <div className="border-[3px] border-[#dc2626] text-[#dc2626] font-bold tracking-[0.22em] uppercase px-4 py-1 rounded-[4px] -rotate-6 text-base select-none shrink-0">
+                    LUNAS
+                  </div>
+                )}
             </div>
 
             {/* Signature & Optional Bank/Notes */}
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 items-end pt-2">
-              <div className="sm:col-span-7 space-y-2.5 text-[10.5px] text-[#444444]">
+            <div className="invoice-sign-grid grid grid-cols-1 sm:grid-cols-12 gap-6 items-end pt-2">
+              <div className="invoice-sign-left sm:col-span-7 space-y-2.5 text-[10.5px] text-[#444444]">
                 {design.showBankOnCanvas && settings?.bankAccountNumber && (
                   <div className="space-y-0.5">
                     <p className="font-semibold text-[#111111]">
@@ -2117,17 +2134,19 @@ export default function CanvaInvoiceDesigner({
                 )}
               </div>
 
-              <div className="sm:col-span-5 text-center sm:pl-12 relative">
+              <div className="invoice-sign-right sm:col-span-5 text-center sm:pl-12 relative">
                 <p className="text-[11px] text-[#111111]">Dengan Hormat,</p>
                 <div className="h-20 relative flex items-center justify-center">
-                  {design.showSignatureStamp && (
-                    <div
-                      style={{ borderColor: accentColor, color: accentColor }}
-                      className="border-2 rounded-full w-16 h-16 flex flex-col items-center justify-center text-[7px] font-mono uppercase tracking-wider -rotate-12 opacity-80 select-none"
-                    >
-                      <span className="font-bold">DELAPAN BELAS</span>
-                      <span>OFFICIAL</span>
-                    </div>
+                  {design.showSignatureStamp !== false && (
+                    <Image
+                      src="/logo.png"
+                      alt="Tanda Tangan Delapan Belas"
+                      width={130}
+                      height={70}
+                      unoptimized
+                      style={{ filter: logoFilter }}
+                      className="h-14 w-auto object-contain opacity-90 select-none pointer-events-none"
+                    />
                   )}
                 </div>
                 <div className="max-w-[140px] mx-auto border-b border-[#111111] pb-0.5">

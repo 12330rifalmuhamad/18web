@@ -107,18 +107,71 @@ img {
   }
 }
 
-/* Clean PDF / Print rules for Admin Invoice Preview */
+/* Clean PDF / Print rules for Admin Invoice Export */
 @page {
-  size: A4;
-  margin: 10mm;
+  size: A4 portrait;
+  margin: 0mm;
 }
 @media print {
+  html,
   body {
     background: #ffffff !important;
-    color: #101010 !important;
+    color: #111111 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
+
+  /* When triggered via Export PDF button: hide everything except clean cloned mount */
+  body.printing-invoice-active > *:not(#invoice-print-mount) {
+    display: none !important;
+  }
+  #invoice-print-mount {
+    display: block !important;
+    width: 100% !important;
+    background: #ffffff !important;
+  }
+  #invoice-print-mount .invoice-printable-area {
+    width: 100% !important;
+    max-width: 210mm !important;
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 auto !important;
+    padding: 14mm 15mm !important;
+    box-shadow: none !important;
+    transform: none !important;
+    background: #ffffff !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Enforce multi-column A4 invoice layout regardless of browser print width */
+  .invoice-header-row {
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    align-items: flex-start !important;
+  }
+  .invoice-two-col {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 2.5rem !important;
+  }
+  .invoice-sign-grid {
+    display: grid !important;
+    grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+  }
+  .invoice-sign-left {
+    grid-column: span 7 / span 7 !important;
+  }
+  .invoice-sign-right {
+    grid-column: span 5 / span 5 !important;
+    padding-left: 2.5rem !important;
+  }
+
+  /* Fallback if user presses browser Ctrl+P directly */
   .no-print,
   aside,
   nav {
@@ -129,13 +182,12 @@ img {
     background: #ffffff !important;
     padding: 0 !important;
     display: block !important;
+    overflow: visible !important;
   }
   .invoice-modal-card {
     box-shadow: none !important;
     max-width: 100% !important;
     width: 100% !important;
-  }
-  .invoice-printable-area {
-    padding: 6mm 8mm !important;
+    transform: none !important;
   }
 }
