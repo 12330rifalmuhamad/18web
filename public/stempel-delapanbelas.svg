@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" width="800" height="800">
+  <defs>
+    <path id="db-stamp-top" d="M 32,110 A 78,78 0 1,1 188,110" />
+    <path id="db-stamp-bottom" d="M 24,114 A 86,86 0 0,0 196,114" />
+    <mask id="db-stamp-mask">
+      <rect x="0" y="0" width="220" height="220" fill="#ffffff" />
+      <rect x="10" y="93" width="200" height="34" fill="#000000" />
+    </mask>
+  </defs>
+  <g fill="none" stroke="#1d4ed8">
+    <circle cx="110" cy="110" r="102" stroke-width="4" />
+    <circle cx="110" cy="110" r="95" stroke-width="1.3" />
+    <circle cx="110" cy="110" r="62" stroke-width="1.8" mask="url(#db-stamp-mask)" />
+    <line x1="20" y1="93" x2="200" y2="93" stroke-width="1.8" />
+    <line x1="20" y1="127" x2="200" y2="127" stroke-width="1.8" />
+  </g>
+  <text fill="#1d4ed8" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="11.5" font-weight="700" letter-spacing="2.2">
+    <textPath href="#db-stamp-top" startOffset="50%" text-anchor="middle">★  DELAPAN BELAS STUDIO  ★</textPath>
+  </text>
+  <text fill="#1d4ed8" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="10.2" font-weight="700" letter-spacing="1.8">
+    <textPath href="#db-stamp-bottom" startOffset="50%" text-anchor="middle">CREATIVE &amp; PHOTOGRAPHY</textPath>
+  </text>
+  <text x="110" y="79" text-anchor="middle" fill="#1d4ed8" font-family="Cinzel, Georgia, serif" font-size="11" font-weight="700" letter-spacing="2.5">OFFICIAL</text>
+  <text x="110" y="114.5" text-anchor="middle" fill="#1d4ed8" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="14" font-weight="800" letter-spacing="1.1">delapanbelas.pro</text>
+  <text x="110" y="148" text-anchor="middle" fill="#1d4ed8" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="9" font-weight="700" letter-spacing="2">KARAWANG • ID</text>
+</svg>

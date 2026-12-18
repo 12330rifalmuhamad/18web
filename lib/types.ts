@@ -104,7 +104,7 @@ export interface InvoiceTextStyle {
 
 export interface CanvasElement {
   id: string;
-  kind: "textbox" | "stamp" | "divider" | "box";
+  kind: "textbox" | "stamp" | "round_stamp" | "divider" | "box";
   x: number;
   y: number;
   width: number;
@@ -127,6 +127,8 @@ export interface InvoiceDesignConfig {
   tableHeaderBg?: string;
   logoTone?: "forest" | "dark" | "hidden";
   showSignatureStamp?: boolean;
+  showRoundStamp?: boolean;
+  roundStampColor?: string;
   showBankOnCanvas?: boolean;
   showNotesOnCanvas?: boolean;
   companyDomain?: string;

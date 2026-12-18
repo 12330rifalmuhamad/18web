@@ -11,6 +11,7 @@ import {
   Calendar,
   Check,
   Copy,
+  Download,
   GripHorizontal,
   Italic,
   Layers,
@@ -53,6 +54,9 @@ import {
   terbilangRupiah,
 } from "@/lib/invoiceFormat";
 import { exportInvoiceToPdf } from "@/lib/printInvoice";
+import DelapanBelasOfficialStamp, {
+  buildOfficialStampSvgString,
+} from "./DelapanBelasOfficialStamp";
 
 interface CanvaInvoiceDesignerProps {
   open: boolean;
@@ -296,6 +300,8 @@ export default function CanvaInvoiceDesigner({
     tableHeaderBg: "#283039",
     logoTone: "forest",
     showSignatureStamp: true,
+    showRoundStamp: true,
+    roundStampColor: "#1d4ed8",
     showBankOnCanvas: false,
     showNotesOnCanvas: false,
     companyDomain: settings?.domain || DEFAULT_COMPANY_INFO.domain,
@@ -347,6 +353,8 @@ export default function CanvaInvoiceDesigner({
       tableHeaderBg: "#283039",
       logoTone: "forest",
       showSignatureStamp: true,
+      showRoundStamp: true,
+      roundStampColor: "#1d4ed8",
       showBankOnCanvas: false,
       showNotesOnCanvas: false,
       companyDomain: settings?.domain || DEFAULT_COMPANY_INFO.domain,
@@ -601,7 +609,7 @@ export default function CanvaInvoiceDesigner({
     }));
   };
 
-  const addCanvasElement = (preset: "heading" | "subheading" | "body" | "box" | "stamp" | "divider") => {
+  const addCanvasElement = (preset: "heading" | "subheading" | "body" | "box" | "stamp" | "round_stamp" | "divider") => {
     const id = `el-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const offset = (elements.length % 4) * 24;
     let newEl: CanvasElement;
@@ -680,6 +688,17 @@ export default function CanvaInvoiceDesigner({
         bgColor: "transparent",
         rotation: -8,
       };
+    } else if (preset === "round_stamp") {
+      newEl = {
+        id,
+        kind: "round_stamp",
+        x: 470,
+        y: 790 + offset,
+        width: 120,
+        text: "DELAPAN BELAS",
+        color: design.roundStampColor || "#1d4ed8",
+        rotation: -10,
+      };
     } else {
       newEl = {
         id,
@@ -716,6 +735,53 @@ export default function CanvaInvoiceDesigner({
       elements: [...(prev.elements || []), copy],
     }));
     setSelected({ type: "element", id });
+  };
+
+  const handleDownloadOfficialStamp = (format: "png" | "svg") => {
+    const color = design.roundStampColor || "#1d4ed8";
+    const svgStr = buildOfficialStampSvgString({ color, size: 1000 });
+
+    if (format === "svg") {
+      const blob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "stempel-resmi-delapanbelas.svg";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("success", "Stempel SVG berhasil diunduh.");
+      return;
+    }
+
+    const svgBlob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(svgBlob);
+    const img = new window.Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1000;
+      canvas.height = 1000;
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        ctx.clearRect(0, 0, 1000, 1000);
+        ctx.drawImage(img, 0, 0, 1000, 1000);
+        canvas.toBlob((pngBlob) => {
+          URL.revokeObjectURL(url);
+          if (!pngBlob) return;
+          const pngUrl = URL.createObjectURL(pngBlob);
+          const a = document.createElement("a");
+          a.href = pngUrl;
+          a.download = "stempel-resmi-delapanbelas.png";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(pngUrl);
+          showToast("success", "Stempel PNG transparan (1000px) berhasil diunduh!");
+        }, "image/png");
+      }
+    };
+    img.src = url;
   };
 
   const applyPdfSamplePreset = () => {
@@ -1148,19 +1214,19 @@ export default function CanvaInvoiceDesigner({
               </select>
             )}
 
-            {activeElement.kind === "stamp" && (
+            {(activeElement.kind === "stamp" || activeElement.kind === "round_stamp") && (
               <button
                 type="button"
                 onClick={() =>
                   patchActiveElement({
-                    rotation: activeElement.rotation ? 0 : -8,
+                    rotation: activeElement.rotation ? 0 : -10,
                   })
                 }
                 className="px-2 py-1 border border-black/15 dark:border-white/15 rounded text-[11px] hover:border-[#3f72b5]"
                 title="Putar Sudut Stempel"
               >
                 <RotateCcw size={11} className="inline mr-1" />
-                {activeElement.rotation ? "Luruskan" : "Miring -8°"}
+                {activeElement.rotation ? "Luruskan" : "Miringkan"}
               </button>
             )}
 
@@ -1271,6 +1337,14 @@ export default function CanvaInvoiceDesigner({
                   >
                     <Stamp size={14} className="text-red-400" />
                     <span>+ Stempel LUNAS (Merah)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => addCanvasElement("round_stamp")}
+                    className="w-full flex items-center gap-2 px-3 py-2 rounded bg-[#31333A] hover:bg-[#3B3E47] border border-white/10 text-xs text-white"
+                  >
+                    <Stamp size={14} className="text-sky-400" />
+                    <span>+ Stempel Bulat Delapan Belas</span>
                   </button>
                   <button
                     type="button"
@@ -1441,17 +1515,90 @@ export default function CanvaInvoiceDesigner({
                   </div>
                 </div>
 
-                <label className="flex items-center gap-2 pt-2 border-t border-white/10 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={design.showSignatureStamp !== false}
-                    onChange={(e) =>
-                      setDesign({ ...design, showSignatureStamp: e.target.checked })
-                    }
-                    className="accent-emerald-400"
-                  />
-                  <span>Tampilkan Logo di Tanda Tangan</span>
-                </label>
+                <div className="space-y-3 pt-2 border-t border-white/10">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={design.showSignatureStamp !== false}
+                      onChange={(e) =>
+                        setDesign({ ...design, showSignatureStamp: e.target.checked })
+                      }
+                      className="accent-emerald-400"
+                    />
+                    <span>Tampilkan Tanda Tangan</span>
+                  </label>
+
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={design.showRoundStamp !== false}
+                      onChange={(e) =>
+                        setDesign({ ...design, showRoundStamp: e.target.checked })
+                      }
+                      className="accent-emerald-400"
+                    />
+                    <span>Tampilkan Stempel Bulat Resmi</span>
+                  </label>
+
+                  <div className="space-y-1.5">
+                    <span className="text-[10px] font-mono uppercase text-neutral-400 block">
+                      Warna Tinta Stempel Bulat
+                    </span>
+                    <div className="flex items-center gap-2">
+                      {[
+                        { label: "Biru Resmi", hex: "#1d4ed8" },
+                        { label: "Ungu Stempel", hex: "#5b21b6" },
+                        { label: "Hijau Studio", hex: "#005343" },
+                        { label: "Merah", hex: "#dc2626" },
+                        { label: "Hitam", hex: "#111111" },
+                      ].map((sc) => (
+                        <button
+                          key={sc.hex}
+                          type="button"
+                          onClick={() =>
+                            setDesign({ ...design, roundStampColor: sc.hex })
+                          }
+                          style={{ backgroundColor: sc.hex }}
+                          className={`w-5 h-5 rounded-full border ${
+                            (design.roundStampColor || "#1d4ed8") === sc.hex
+                              ? "ring-2 ring-white"
+                              : "border-white/30"
+                          }`}
+                          title={sc.label}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Preview + Download Stempel for Paper/Physical Production */}
+                  <div className="p-3 bg-white rounded flex flex-col items-center gap-2.5">
+                    <DelapanBelasOfficialStamp
+                      color={design.roundStampColor || "#1d4ed8"}
+                      size={92}
+                      rotation={0}
+                    />
+                    <div className="grid grid-cols-2 gap-1.5 w-full">
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadOfficialStamp("png")}
+                        className="py-1.5 px-2 bg-[#18191B] text-white hover:bg-[#005343] rounded text-[10px] flex items-center justify-center gap-1"
+                        title="Download PNG transparan resolusi tinggi"
+                      >
+                        <Download size={11} />
+                        <span>PNG</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadOfficialStamp("svg")}
+                        className="py-1.5 px-2 border border-black/20 text-black hover:border-[#005343] rounded text-[10px] flex items-center justify-center gap-1"
+                        title="Download file Vektor SVG untuk cetak stempel fisik"
+                      >
+                        <Download size={11} />
+                        <span>SVG Vektor</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
             )}
 
@@ -2136,16 +2283,24 @@ export default function CanvaInvoiceDesigner({
 
               <div className="invoice-sign-right sm:col-span-5 text-center sm:pl-12 relative">
                 <p className="text-[11px] text-[#111111]">Dengan Hormat,</p>
-                <div className="h-20 relative flex items-center justify-center">
+                <div className="h-24 relative flex items-center justify-center my-1">
+                  {design.showRoundStamp !== false && (
+                    <div className="absolute left-1/2 -translate-x-[76px] top-1/2 -translate-y-1/2 opacity-80 pointer-events-none">
+                      <DelapanBelasOfficialStamp
+                        color={design.roundStampColor || "#1d4ed8"}
+                        size={104}
+                        rotation={-10}
+                      />
+                    </div>
+                  )}
                   {design.showSignatureStamp !== false && (
                     <Image
-                      src="/logo.png"
+                      src="/signature.png"
                       alt="Tanda Tangan Delapan Belas"
-                      width={130}
-                      height={70}
+                      width={110}
+                      height={110}
                       unoptimized
-                      style={{ filter: logoFilter }}
-                      className="h-14 w-auto object-contain opacity-90 select-none pointer-events-none"
+                      className="h-20 w-auto object-contain select-none pointer-events-none relative z-10"
                     />
                   )}
                 </div>
@@ -2254,6 +2409,15 @@ export default function CanvaInvoiceDesigner({
                       }}
                       className="w-full my-2"
                     />
+                  ) : el.kind === "round_stamp" ? (
+                    <div className="flex items-center justify-center">
+                      <DelapanBelasOfficialStamp
+                        color={el.color || design.roundStampColor || "#1d4ed8"}
+                        size={el.width}
+                        rotation={0}
+                        className="opacity-85"
+                      />
+                    </div>
                   ) : (
                     <div
                       style={{

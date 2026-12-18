@@ -551,6 +551,25 @@
       "status": "sent",
       "paymentMethod": "Transfer BCA",
       "notes": "",
+      "design": {
+        "fontFamily": "sans",
+        "accentColor": "#3f72b5",
+        "tableHeaderBg": "#283039",
+        "logoTone": "forest",
+        "showSignatureStamp": true,
+        "showRoundStamp": true,
+        "roundStampColor": "#1d4ed8",
+        "showBankOnCanvas": false,
+        "showNotesOnCanvas": false,
+        "companyDomain": "delapanbelas.pro",
+        "companyAddress": "Jl. Pd. Cikampek, E7 no 23",
+        "companyPhone": "087889642204",
+        "companyEmail": "delapnbelas@gmail.com",
+        "signerName": "Delapanbelas.Pro",
+        "signerRole": "Finance Dept",
+        "fieldStyles": {},
+        "elements": []
+      },
       "createdAt": "2026-12-18T14:18:08.815Z"
     },
     {

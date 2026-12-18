@@ -82,6 +82,31 @@ export async function exportInvoiceToPdf(
     }
   });
 
+  // Deduplicate SVG internal IDs (<path id>, <mask id>) in clone so hidden originals never shadow print masks
+  const svgIds = new Set<string>();
+  clone.querySelectorAll("svg [id]").forEach((node) => {
+    const id = node.getAttribute("id");
+    if (id) {
+      svgIds.add(id);
+      node.setAttribute("id", `${id}-print`);
+    }
+  });
+  if (svgIds.size > 0) {
+    clone.querySelectorAll("svg *").forEach((node) => {
+      const href = node.getAttribute("href") || node.getAttribute("xlink:href");
+      if (href && href.startsWith("#") && svgIds.has(href.slice(1))) {
+        node.setAttribute("href", `${href}-print`);
+      }
+      const mask = node.getAttribute("mask");
+      if (mask) {
+        const m = mask.match(/^url\(#([^)]+)\)$/);
+        if (m && svgIds.has(m[1])) {
+          node.setAttribute("mask", `url(#${m[1]}-print)`);
+        }
+      }
+    });
+  }
+
   // Directly hide all existing body children via inline style (!important) so nothing behind the modal can print
   const hiddenSiblings: {
     el: HTMLElement;

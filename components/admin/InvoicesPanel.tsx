@@ -43,6 +43,7 @@ import {
   WebsiteSettings,
 } from "@/lib/types";
 import CanvaInvoiceDesigner from "./CanvaInvoiceDesigner";
+import DelapanBelasOfficialStamp from "./DelapanBelasOfficialStamp";
 import JobFormModal from "./JobFormModal";
 import { exportInvoiceToPdf } from "@/lib/printInvoice";
 
@@ -940,16 +941,24 @@ export default function InvoicesPanel({
 
                     <div className="invoice-sign-right sm:col-span-5 text-center sm:pl-12">
                       <p className="text-[11px] text-[#111111]">Dengan Hormat,</p>
-                      <div className="h-20 relative flex items-center justify-center">
+                      <div className="h-24 relative flex items-center justify-center my-1">
+                        {d.showRoundStamp !== false && (
+                          <div className="absolute left-1/2 -translate-x-[76px] top-1/2 -translate-y-1/2 opacity-80 pointer-events-none">
+                            <DelapanBelasOfficialStamp
+                              color={d.roundStampColor || "#1d4ed8"}
+                              size={104}
+                              rotation={-10}
+                            />
+                          </div>
+                        )}
                         {d.showSignatureStamp !== false && (
                           <Image
-                            src="/logo.png"
+                            src="/signature.png"
                             alt="Tanda Tangan Delapan Belas"
-                            width={130}
-                            height={70}
+                            width={110}
+                            height={110}
                             unoptimized
-                            style={{ filter: pLogoFilter }}
-                            className="h-14 w-auto object-contain opacity-90 select-none pointer-events-none"
+                            className="h-20 w-auto object-contain select-none pointer-events-none relative z-10"
                           />
                         )}
                       </div>
@@ -989,6 +998,15 @@ export default function InvoicesPanel({
                           }}
                           className="w-full my-2"
                         />
+                      ) : el.kind === "round_stamp" ? (
+                        <div className="flex items-center justify-center">
+                          <DelapanBelasOfficialStamp
+                            color={el.color || d.roundStampColor || "#1d4ed8"}
+                            size={el.width}
+                            rotation={0}
+                            className="opacity-85"
+                          />
+                        </div>
                       ) : (
                         <div
                           style={{
