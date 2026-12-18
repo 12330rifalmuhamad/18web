@@ -9,6 +9,12 @@ export async function exportInvoiceToPdf(
 ): Promise<void> {
   if (typeof window === "undefined" || !sourceEl) return;
 
+  // Commit any active inline edit (e.g. price formatter or date picker) before cloning
+  if (document.activeElement instanceof HTMLElement) {
+    document.activeElement.blur();
+    await new Promise<void>((res) => requestAnimationFrame(() => res()));
+  }
+
   const existingMount = document.getElementById("invoice-print-mount");
   if (existingMount) existingMount.remove();
 
@@ -149,17 +155,24 @@ export async function exportInvoiceToPdf(
 
   document.body.classList.add("printing-invoice-active");
 
-  // Wait for images to decode + 2 animation frames
+  // Wait for images (force eager loading + decode) + 2 animation frames
   const imgs = Array.from(mount.querySelectorAll("img"));
+  imgs.forEach((img) => {
+    img.loading = "eager";
+    img.removeAttribute("loading");
+  });
   await Promise.all(
-    imgs.map((img) =>
-      img.complete
-        ? Promise.resolve()
-        : new Promise<void>((res) => {
-            img.onload = () => res();
-            img.onerror = () => res();
-          })
-    )
+    imgs.map(async (img) => {
+      if (!img.complete) {
+        await new Promise<void>((res) => {
+          img.onload = () => res();
+          img.onerror = () => res();
+        });
+      }
+      if (typeof img.decode === "function") {
+        await img.decode().catch(() => {});
+      }
+    })
   );
   await new Promise<void>((res) =>
     requestAnimationFrame(() => requestAnimationFrame(() => res()))

@@ -114,9 +114,13 @@ img {
 }
 @media print {
   html,
-  body {
+  html.dark,
+  body,
+  html.dark body {
     background: #ffffff !important;
     color: #111111 !important;
+    --bg: #ffffff !important;
+    --fg: #111111 !important;
     margin: 0 !important;
     padding: 0 !important;
     height: auto !important;
