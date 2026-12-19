@@ -27,9 +27,12 @@ import {
   Sparkles,
   Trash2,
   Type,
-  Upload,
+  UploadCloud,
   X,
 } from "lucide-react";
+import MultiPhotoDropzone, {
+  MultiPhotoDropzoneHandle,
+} from "./MultiPhotoDropzone";
 import {
   SocialLogoBadge,
   SocialPhotoSlot,
@@ -243,7 +246,8 @@ export default function SocialMediaStudio({
   const [railTab, setRailTab] = useState<"template" | "photos" | "text" | "caption">("template");
   const [mobileRailOpen, setMobileRailOpen] = useState(false);
   const [photoSearch, setPhotoSearch] = useState("");
-  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [stageDragOver, setStageDragOver] = useState(false);
+  const dropzoneRef = useRef<MultiPhotoDropzoneHandle>(null);
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [templateCategory, setTemplateCategory] =
@@ -472,40 +476,45 @@ export default function SocialMediaStudio({
     showToast("success", `${activeSlide.slots.length} kotak foto terisi otomatis!`);
   };
 
-  const handleUploadNewPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploadingPhoto(true);
-    try {
-      const signRes = await fetch("/api/cloudinary?action=sign");
-      const signData = await signRes.json();
-      if (!signData.success) throw new Error(signData.error || "Sign gagal");
-
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("api_key", signData.api_key);
-      fd.append("timestamp", String(signData.timestamp));
-      fd.append("signature", signData.signature);
-      fd.append("folder", signData.folder);
-
-      const uploadRes = await fetch(
-        `https://api.cloudinary.com/v1_1/${signData.cloud_name}/image/upload`,
-        { method: "POST", body: fd }
-      );
-      const uploaded = await uploadRes.json();
-      if (!uploadRes.ok || !uploaded.secure_url) {
-        throw new Error(uploaded.error?.message || "Upload Cloudinary gagal");
+  const handleUploadedPhotoReady = (secureUrl: string) => {
+    updateActiveSlide((sl) => {
+      if (sl.slots.length === 0) {
+        return {
+          ...sl,
+          slots: [
+            {
+              id: `slot-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+              x: 10,
+              y: 11,
+              width: 80,
+              height: 78,
+              url: secureUrl,
+              objectPosX: 50,
+              objectPosY: 40,
+              zoom: 1,
+              borderRadius: 0,
+              shadow: false,
+            },
+          ],
+        };
       }
 
-      handleAssignPhotoToSlot(uploaded.secure_url);
-      await onRefreshCloudinary();
-      showToast("success", "Foto diupload & dipasang ke kanvas!");
-    } catch (err) {
-      showToast("error", (err as Error).message);
-    } finally {
-      setUploadingPhoto(false);
-      e.target.value = "";
-    }
+      // Prefer selected slot if it is empty; otherwise next empty slot; fallback selected or first
+      const selId = selected?.type === "slot" ? selected.id : null;
+      const selSlot = selId ? sl.slots.find((s) => s.id === selId) : undefined;
+      const emptySlot = sl.slots.find((s) => !s.url);
+      const targetId =
+        selSlot && !selSlot.url
+          ? selSlot.id
+          : emptySlot?.id || selSlot?.id || sl.slots[0].id;
+
+      return {
+        ...sl,
+        slots: sl.slots.map((s) =>
+          s.id === targetId ? { ...s, url: secureUrl } : s
+        ),
+      };
+    });
   };
 
   const addTextLayer = (preset: "ig-title" | "subtitle" | "body") => {
@@ -1519,96 +1528,104 @@ export default function SocialMediaStudio({
               </div>
             )}
 
-            {/* TAB 2: CLOUDINARY PHOTOS & UPLOAD */}
-            {railTab === "photos" && (
-              <div className="space-y-3">
-                <div className="flex flex-col gap-2">
-                  <label className="w-full py-2 px-3 rounded bg-[#475A34] hover:bg-[#597042] text-white flex items-center justify-center gap-1.5 cursor-pointer font-medium">
-                    <Upload size={14} />
-                    <span>{uploadingPhoto ? "Mengupload..." : "Upload Foto Baru"}</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      disabled={uploadingPhoto}
-                      onChange={handleUploadNewPhoto}
-                      className="hidden"
-                    />
-                  </label>
+            {/* TAB 2: CLOUDINARY PHOTOS & MULTI-FILE DRAG-DROP UPLOAD (kept mounted for live progress across tabs) */}
+            <div className={railTab === "photos" ? "space-y-3" : "hidden"}>
+              <MultiPhotoDropzone
+                ref={dropzoneRef}
+                variant="dark"
+                compact
+                folder="public/18web"
+                title="Tarik & Lepas Banyak Foto"
+                subtitle="Otomatis masuk ke slot foto & Cloudinary"
+                onFileUploaded={(asset) => {
+                  handleUploadedPhotoReady(asset.secure_url);
+                }}
+                onBatchComplete={async (assets) => {
+                  await onRefreshCloudinary();
+                  showToast(
+                    "success",
+                    assets.length > 1
+                      ? `${assets.length} foto selesai diupload & dipasang!`
+                      : "Foto diupload & dipasang ke kanvas!"
+                  );
+                }}
+                onError={(msg) => showToast("error", msg)}
+              />
 
+              <div className="flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const newId = `slot-${Date.now()}`;
+                    updateActiveSlide((sl) => ({
+                      ...sl,
+                      slots: [
+                        ...sl.slots,
+                        {
+                          id: newId,
+                          x: 18,
+                          y: 22,
+                          width: 64,
+                          height: 54,
+                          url: assetUrls[0] || "",
+                          objectPosX: 50,
+                          objectPosY: 40,
+                          zoom: 1,
+                          borderRadius: 0,
+                          shadow: true,
+                        },
+                      ],
+                    }));
+                    setSelected({ type: "slot", id: newId });
+                  }}
+                  className="w-full py-1.5 px-3 rounded border border-white/20 text-neutral-200 hover:bg-white/10 text-[11px] flex items-center justify-center gap-1.5"
+                >
+                  <Plus size={13} />
+                  <span>Tambah Kotak Foto Custom</span>
+                </button>
+
+                {activeSlide && activeSlide.slots.length > 0 && (
                   <button
                     type="button"
-                    onClick={() => {
-                      const newId = `slot-${Date.now()}`;
-                      updateActiveSlide((sl) => ({
-                        ...sl,
-                        slots: [
-                          ...sl.slots,
-                          {
-                            id: newId,
-                            x: 18,
-                            y: 22,
-                            width: 64,
-                            height: 54,
-                            url: assetUrls[0] || "",
-                            objectPosX: 50,
-                            objectPosY: 40,
-                            zoom: 1,
-                            borderRadius: 0,
-                            shadow: true,
-                          },
-                        ],
-                      }));
-                      setSelected({ type: "slot", id: newId });
-                    }}
-                    className="w-full py-1.5 px-3 rounded border border-white/20 text-neutral-200 hover:bg-white/10 text-[11px] flex items-center justify-center gap-1.5"
+                    onClick={handleAutoFillAllSlots}
+                    className="w-full py-1.5 px-3 rounded border border-emerald-400/50 text-emerald-300 hover:bg-emerald-500/15 text-[11px] flex items-center justify-center gap-1.5"
                   >
-                    <Plus size={13} />
-                    <span>Tambah Kotak Foto Custom</span>
+                    <ImagePlus size={13} />
+                    <span>Auto-Isi {activeSlide.slots.length} Kotak Foto</span>
                   </button>
-
-                  {activeSlide && activeSlide.slots.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={handleAutoFillAllSlots}
-                      className="w-full py-1.5 px-3 rounded border border-emerald-400/50 text-emerald-300 hover:bg-emerald-500/15 text-[11px] flex items-center justify-center gap-1.5"
-                    >
-                      <ImagePlus size={13} />
-                      <span>Auto-Isi {activeSlide.slots.length} Kotak Foto</span>
-                    </button>
-                  )}
-                </div>
-
-                <div className="relative">
-                  <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-neutral-400" />
-                  <input
-                    type="text"
-                    value={photoSearch}
-                    onChange={(e) => setPhotoSearch(e.target.value)}
-                    placeholder="Cari aset Cloudinary..."
-                    className="w-full pl-8 pr-2.5 py-1.5 bg-[#18191B] border border-white/10 rounded text-xs text-white"
-                  />
-                </div>
-
-                <div className="grid grid-cols-3 gap-1.5 max-h-[52vh] overflow-y-auto pr-1">
-                  {filteredAssets.map((asset) => (
-                    <button
-                      key={asset.public_id}
-                      type="button"
-                      onClick={() => handleAssignPhotoToSlot(asset.secure_url)}
-                      className="aspect-square rounded overflow-hidden border border-white/10 hover:border-emerald-400 relative group"
-                      title="Klik untuk masukkan ke kotak foto"
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={asset.secure_url}
-                        alt=""
-                        className="w-full h-full object-cover"
-                      />
-                    </button>
-                  ))}
-                </div>
+                )}
               </div>
-            )}
+
+              <div className="relative">
+                <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-neutral-400" />
+                <input
+                  type="text"
+                  value={photoSearch}
+                  onChange={(e) => setPhotoSearch(e.target.value)}
+                  placeholder="Cari aset Cloudinary..."
+                  className="w-full pl-8 pr-2.5 py-1.5 bg-[#18191B] border border-white/10 rounded text-xs text-white"
+                />
+              </div>
+
+              <div className="grid grid-cols-3 gap-1.5 max-h-[40vh] overflow-y-auto pr-1">
+                {filteredAssets.map((asset) => (
+                  <button
+                    key={asset.public_id}
+                    type="button"
+                    onClick={() => handleAssignPhotoToSlot(asset.secure_url)}
+                    className="aspect-square rounded overflow-hidden border border-white/10 hover:border-emerald-400 relative group"
+                    title="Klik untuk masukkan ke kotak foto"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={asset.secure_url}
+                      alt=""
+                      className="w-full h-full object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
+            </div>
 
             {/* TAB 3: TEXT & LOGO */}
             {railTab === "text" && (
@@ -1739,11 +1756,42 @@ export default function SocialMediaStudio({
           </div>
         </aside>
 
-        {/* CENTER INTERACTIVE IG CANVAS */}
+        {/* CENTER INTERACTIVE IG CANVAS (supports direct Canva-style photo drag & drop) */}
         <main
           onClick={() => setSelected(null)}
-          className="flex-1 overflow-y-auto p-4 sm:p-6 flex flex-col items-center justify-between gap-4"
+          onDragOver={(e) => {
+            if (e.dataTransfer?.types?.includes("Files")) {
+              e.preventDefault();
+              e.dataTransfer.dropEffect = "copy";
+              if (!stageDragOver) setStageDragOver(true);
+            }
+          }}
+          onDragLeave={(e) => {
+            if (e.currentTarget === e.target) setStageDragOver(false);
+          }}
+          onDrop={(e) => {
+            if (e.dataTransfer?.files && e.dataTransfer.files.length > 0) {
+              e.preventDefault();
+              e.stopPropagation();
+              setStageDragOver(false);
+              setRailTab("photos");
+              setMobileRailOpen(true);
+              dropzoneRef.current?.enqueueFiles(e.dataTransfer.files);
+            }
+          }}
+          className="flex-1 overflow-y-auto p-4 sm:p-6 flex flex-col items-center justify-between gap-4 relative"
         >
+          {stageDragOver && (
+            <div className="absolute inset-3 z-40 rounded border-2 border-dashed border-emerald-400 bg-emerald-950/75 backdrop-blur-sm flex flex-col items-center justify-center text-white pointer-events-none gap-2">
+              <UploadCloud size={36} className="text-emerald-300" />
+              <p className="text-sm font-medium">
+                Lepaskan foto di sini untuk upload ke kanvas
+              </p>
+              <p className="text-xs text-emerald-200/80">
+                Mendukung banyak foto sekaligus dengan progress tiap foto
+              </p>
+            </div>
+          )}
           <div className="flex-1 flex items-center justify-center w-full">
             <div
               ref={stageRef}

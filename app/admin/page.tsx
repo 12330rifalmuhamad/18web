@@ -75,6 +75,8 @@ import InvoicesPanel from "@/components/admin/InvoicesPanel";
 import ScheduleCalendarPanel from "@/components/admin/ScheduleCalendarPanel";
 import JobsBoardPanel from "@/components/admin/JobsBoardPanel";
 import SocialMediaStudio from "@/components/admin/SocialMediaStudio";
+import MultiPhotoDropzone from "@/components/admin/MultiPhotoDropzone";
+import { uploadPhotoWithProgress } from "@/lib/cloudinaryUpload";
 import { Project, Service, Category, Inquiry, Invoice, StudioJob, SocialPost, WebsiteSettings, GalleryImage, HeroSlide, ScatterItem } from "@/lib/types";
 import { generateInvoiceRefNumber } from "@/lib/invoiceFormat";
 
@@ -301,134 +303,9 @@ export default function AdminDashboardPage() {
     router.push("/admin/login");
   };
 
-  // Optimize oversized (>9MB) image files in browser so they never hit Cloudinary 10MB limit
-  const prepareImageForUpload = async (file: File): Promise<File> => {
-    const MAX_BYTES = 9 * 1024 * 1024;
-    if (!file.type.startsWith("image/") || file.size <= MAX_BYTES) {
-      return file;
-    }
-
-    return new Promise((resolve) => {
-      const img = new window.Image();
-      const objectUrl = URL.createObjectURL(file);
-      img.onload = () => {
-        URL.revokeObjectURL(objectUrl);
-        const MAX_DIM = 3840;
-        let { width, height } = img;
-        if (width > MAX_DIM || height > MAX_DIM) {
-          const ratio = Math.min(MAX_DIM / width, MAX_DIM / height);
-          width = Math.round(width * ratio);
-          height = Math.round(height * ratio);
-        }
-
-        const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) {
-          resolve(file);
-          return;
-        }
-        ctx.drawImage(img, 0, 0, width, height);
-
-        const tryEncode = (quality: number) => {
-          canvas.toBlob(
-            (blob) => {
-              if (!blob) {
-                resolve(file);
-                return;
-              }
-              if (blob.size > MAX_BYTES && quality > 0.72) {
-                tryEncode(quality - 0.08);
-                return;
-              }
-              const cleanName = file.name.replace(/\.[^.]+$/, "") + ".jpg";
-              resolve(new File([blob], cleanName, { type: "image/jpeg" }));
-            },
-            "image/jpeg",
-            quality
-          );
-        };
-        tryEncode(0.92);
-      };
-      img.onerror = () => {
-        URL.revokeObjectURL(objectUrl);
-        resolve(file);
-      };
-      img.src = objectUrl;
-    });
-  };
-
-  // Upload directly to Cloudinary via signed upload (bypasses Nginx 413), with server proxy fallback
+  // Upload directly to Cloudinary via shared XHR helper (bypasses Nginx 413), with server fallback
   const uploadSingleFile = async (file: File): Promise<CloudinaryAsset> => {
-    const readyFile = await prepareImageForUpload(file);
-
-    try {
-      const signRes = await fetch("/api/cloudinary?action=sign&folder=public/18web");
-      if (signRes.ok) {
-        const signJson = await signRes.json();
-        if (signJson.success && signJson.data) {
-          const s = signJson.data;
-          const fd = new FormData();
-          fd.append("file", readyFile);
-          fd.append("api_key", s.apiKey);
-          fd.append("timestamp", String(s.timestamp));
-          fd.append("signature", s.signature);
-          fd.append("folder", s.folder);
-          fd.append("asset_folder", s.asset_folder);
-          fd.append("use_filename", s.use_filename);
-          fd.append("unique_filename", s.unique_filename);
-
-          const cloudRes = await fetch(`https://api.cloudinary.com/v1_1/${s.cloudName}/image/upload`, {
-            method: "POST",
-            body: fd,
-          });
-          if (cloudRes.ok) {
-            const cData = await cloudRes.json();
-            return {
-              public_id: cData.public_id,
-              secure_url: cData.secure_url,
-              format: cData.format || "jpg",
-              width: cData.width || 0,
-              height: cData.height || 0,
-              created_at: cData.created_at || new Date().toISOString(),
-            };
-          }
-        }
-      }
-    } catch {
-      // Fallback to Next.js API route
-    }
-
-    const formData = new FormData();
-    formData.append("file", readyFile);
-    formData.append("folder", "public/18web");
-
-    const res = await fetch("/api/cloudinary", {
-      method: "POST",
-      body: formData,
-    });
-
-    if (!res.ok) {
-      if (res.status === 413) {
-        throw new Error("File terlalu besar untuk server proxy (HTTP 413).");
-      }
-      const text = await res.text();
-      throw new Error(`Upload gagal (${res.status}): ${text.slice(0, 80)}`);
-    }
-
-    const data = await res.json();
-    if (!data.success || !data.data?.secure_url) {
-      throw new Error(data.error || "Upload failed");
-    }
-    return {
-      public_id: data.data.public_id,
-      secure_url: data.data.secure_url,
-      format: data.data.format || "jpg",
-      width: data.data.width || 0,
-      height: data.data.height || 0,
-      created_at: data.data.created_at || new Date().toISOString(),
-    };
+    return uploadPhotoWithProgress(file, { folder: "public/18web" });
   };
 
   const handleTargetFileUpload = async (
@@ -1473,6 +1350,30 @@ export default function AdminDashboardPage() {
                 </label>
               </div>
             </div>
+
+            {/* Drag & Drop Multi-Foto Cloudinary */}
+            <MultiPhotoDropzone
+              variant="light"
+              folder="public/18web"
+              title="Tarik & Lepas Banyak Foto ke Sini"
+              subtitle="Bisa pilih atau drop banyak foto sekaligus • Progress loading tampil per foto"
+              onFileUploaded={(asset) => {
+                setCloudinaryAssets((prev) => [
+                  asset,
+                  ...prev.filter((p) => p.public_id !== asset.public_id),
+                ]);
+              }}
+              onBatchComplete={(assets) => {
+                showToast(
+                  "success",
+                  assets.length > 1
+                    ? `${assets.length} foto berhasil diupload ke public/18web!`
+                    : "Foto berhasil diupload ke public/18web!"
+                );
+                fetchCloudinaryAssets();
+              }}
+              onError={(msg) => showToast("error", msg)}
+            />
 
             {loadingCloudinary ? (
               <div className="p-12 text-center font-mono text-xs text-noir-400">
@@ -3676,6 +3577,31 @@ export default function AdminDashboardPage() {
                 />
               </div>
             </div>
+
+            {/* Drag & Drop Multi-Foto langsung dari Media Picker */}
+            <MultiPhotoDropzone
+              variant="light"
+              compact
+              folder="public/18web"
+              title="Tarik & Lepas Multi Foto ke Sini"
+              subtitle="Upload banyak foto sekaligus sambil lihat progress tiap foto"
+              onFileUploaded={(asset) => {
+                setCloudinaryAssets((prev) => [
+                  asset,
+                  ...prev.filter((p) => p.public_id !== asset.public_id),
+                ]);
+              }}
+              onBatchComplete={(assets) => {
+                showToast(
+                  "success",
+                  assets.length > 1
+                    ? `${assets.length} foto selesai diupload!`
+                    : "Foto selesai diupload!"
+                );
+                fetchCloudinaryAssets();
+              }}
+              onError={(msg) => showToast("error", msg)}
+            />
 
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
               {cloudinaryAssets
