@@ -471,5 +471,5 @@ export function parseCsvInvoices(csvText: string): ImportedInvoiceDraft[] {
 
 export const CSV_INVOICE_TEMPLATE = [
   "Referensi,Nama Klien,Email,WhatsApp,Alamat,Tanggal,Jatuh Tempo,Produk,Deskripsi,Kuantitas,Harga,Diskon,DP Terbayar,Status,Catatan",
-  'INV-18/2026/09/008,"PT. Inspira Global Karya",finance@inspira.co.id,081234567890,"Jl. Jend. Sudirman Kav. 52-53 Jakarta",2026-09-29,2026-10-07,"Paket Dokumentasi Family Gathering","Paket Fotografi & Videography (edit durasi 5 menit) + Drone Shoot",1,3500000,0,3500000,paid,"Invoice lama terimport"',
+  'INV-18/2026/09/1801,"PT. Inspira Global Karya",finance@inspira.co.id,081234567890,"Jl. Jend. Sudirman Kav. 52-53 Jakarta",2026-09-29,2026-10-07,"Paket Dokumentasi Family Gathering","Paket Fotografi & Videography (edit durasi 5 menit) + Drone Shoot",1,3500000,0,3500000,paid,"Invoice lama terimport"',
 ].join("\n");

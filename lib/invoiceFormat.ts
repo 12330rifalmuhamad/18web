@@ -128,3 +128,47 @@ export const terbilangRupiah = (amount: number): string => {
   if (n <= 0) return "Nol Rupiah";
   return `${terbilangCore(n).replace(/\s+/g, " ").trim()} Rupiah`;
 };
+
+/**
+ * Menghasilkan nomor referensi invoice otomatis dengan format:
+ * `INV-18/YYYY/MM/1801`, `INV-18/YYYY/MM/1802`, dst.
+ */
+export const generateInvoiceRefNumber = (
+  existingNumbers: string[] = [],
+  issueDate?: string
+): string => {
+  let year: number;
+  let month: number;
+
+  const isoMatch = issueDate?.trim().match(/^(\d{4})-(\d{2})/);
+  if (isoMatch) {
+    year = Number.parseInt(isoMatch[1], 10);
+    month = Number.parseInt(isoMatch[2], 10);
+  } else {
+    const now = new Date();
+    year = now.getFullYear();
+    month = now.getMonth() + 1;
+  }
+
+  const prefix = `INV-18/${year}/${String(month).padStart(2, "0")}`;
+  const existingSet = new Set(
+    existingNumbers.map((n) => n.trim().toUpperCase())
+  );
+
+  const monthSeqs = existingNumbers
+    .map((n) => n.trim())
+    .filter((n) => n.toUpperCase().startsWith(prefix.toUpperCase()))
+    .map((n) => {
+      const suffix = n.split("/").pop() || n.split("-").pop() || "";
+      return Number.parseInt(suffix, 10) || 0;
+    })
+    .filter((seq) => seq >= 1801);
+
+  let nextSeq = (monthSeqs.length > 0 ? Math.max(...monthSeqs) : 1800) + 1;
+  let candidate = `${prefix}/${nextSeq}`;
+  while (existingSet.has(candidate.toUpperCase())) {
+    nextSeq++;
+    candidate = `${prefix}/${nextSeq}`;
+  }
+  return candidate;
+};

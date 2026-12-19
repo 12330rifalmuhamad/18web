@@ -524,6 +524,447 @@
   ],
   "invoices": [
     {
+      "invoiceNumber": "INV-18/2026/12/1804",
+      "clientName": "Nama Klien / Perusahaan",
+      "clientEmail": "",
+      "clientWhatsapp": "",
+      "clientAddress": "Alamat Klien",
+      "serviceName": "Wedding Photography",
+      "eventDate": "2026-12-19",
+      "issueDate": "2026-12-19",
+      "dueDate": "2026-12-27",
+      "items": [
+        {
+          "id": "item-1797653690971",
+          "title": "Wedding Photography",
+          "description": "Sacred moments, eternal romance",
+          "qty": 1,
+          "unitPrice": 4500000
+        }
+      ],
+      "discount": 0,
+      "taxPercent": 0,
+      "paidAmount": 0,
+      "status": "sent",
+      "paymentMethod": "Transfer BCA",
+      "notes": "",
+      "design": {
+        "fontFamily": "sans",
+        "accentColor": "#3f72b5",
+        "tableHeaderBg": "#283039",
+        "logoTone": "forest",
+        "showSignatureStamp": true,
+        "showRoundStamp": true,
+        "roundStampColor": "#1d4ed8",
+        "showBankOnCanvas": false,
+        "showNotesOnCanvas": false,
+        "companyDomain": "delapanbelas.pro",
+        "companyAddress": "Jl. Pd. Cikampek, E7 no 23",
+        "companyPhone": "087889642204",
+        "companyEmail": "delapnbelas@gmail.com",
+        "signerName": "Delapanbelas.Pro",
+        "signerRole": "Finance Dept",
+        "fieldStyles": {},
+        "elements": []
+      },
+      "id": "inv-1797653691806",
+      "subtotal": 4500000,
+      "total": 4500000,
+      "createdAt": "2026-12-19T04:14:51.806Z"
+    },
+    {
+      "invoiceNumber": "INV-18/2026/12/1803",
+      "clientName": "Nama Klien / Perusahaan",
+      "clientEmail": "",
+      "clientWhatsapp": "",
+      "clientAddress": "Alamat Klien",
+      "serviceName": "Wedding Photography",
+      "eventDate": "2026-12-19",
+      "issueDate": "2026-12-19",
+      "dueDate": "2026-12-27",
+      "items": [
+        {
+          "id": "item-1797653688833",
+          "title": "Wedding Photography",
+          "description": "Sacred moments, eternal romance",
+          "qty": 1,
+          "unitPrice": 4500000
+        }
+      ],
+      "discount": 0,
+      "taxPercent": 0,
+      "paidAmount": 0,
+      "status": "sent",
+      "paymentMethod": "Transfer BCA",
+      "notes": "",
+      "design": {
+        "fontFamily": "sans",
+        "accentColor": "#3f72b5",
+        "tableHeaderBg": "#283039",
+        "logoTone": "forest",
+        "showSignatureStamp": true,
+        "showRoundStamp": true,
+        "roundStampColor": "#1d4ed8",
+        "showBankOnCanvas": false,
+        "showNotesOnCanvas": false,
+        "companyDomain": "delapanbelas.pro",
+        "companyAddress": "Jl. Pd. Cikampek, E7 no 23",
+        "companyPhone": "087889642204",
+        "companyEmail": "delapnbelas@gmail.com",
+        "signerName": "Delapanbelas.Pro",
+        "signerRole": "Finance Dept",
+        "fieldStyles": {},
+        "elements": []
+      },
+      "id": "inv-1797653690289",
+      "subtotal": 4500000,
+      "total": 4500000,
+      "createdAt": "2026-12-19T04:14:50.289Z"
+    },
+    {
+      "invoiceNumber": "INV-18/2026/12/1802",
+      "clientName": "Nama Klien / Perusahaan",
+      "clientEmail": "",
+      "clientWhatsapp": "",
+      "clientAddress": "Alamat Klien",
+      "serviceName": "Wedding Photography",
+      "eventDate": "2026-12-19",
+      "issueDate": "2026-12-19",
+      "dueDate": "2026-12-27",
+      "items": [
+        {
+          "id": "item-1797653686325",
+          "title": "Wedding Photography",
+          "description": "Sacred moments, eternal romance",
+          "qty": 1,
+          "unitPrice": 4500000
+        }
+      ],
+      "discount": 0,
+      "taxPercent": 0,
+      "paidAmount": 0,
+      "status": "sent",
+      "paymentMethod": "Transfer BCA",
+      "notes": "",
+      "design": {
+        "fontFamily": "sans",
+        "accentColor": "#3f72b5",
+        "tableHeaderBg": "#283039",
+        "logoTone": "forest",
+        "showSignatureStamp": true,
+        "showRoundStamp": true,
+        "roundStampColor": "#1d4ed8",
+        "showBankOnCanvas": false,
+        "showNotesOnCanvas": false,
+        "companyDomain": "delapanbelas.pro",
+        "companyAddress": "Jl. Pd. Cikampek, E7 no 23",
+        "companyPhone": "087889642204",
+        "companyEmail": "delapnbelas@gmail.com",
+        "signerName": "Delapanbelas.Pro",
+        "signerRole": "Finance Dept",
+        "fieldStyles": {},
+        "elements": []
+      },
+      "id": "inv-1797653688058",
+      "subtotal": 4500000,
+      "total": 4500000,
+      "createdAt": "2026-12-19T04:14:48.058Z"
+    },
+    {
+      "invoiceNumber": "INV-18/2026/12/1801",
+      "clientName": "Nama Klien / Perusahaan",
+      "clientEmail": "",
+      "clientWhatsapp": "",
+      "clientAddress": "Alamat Klien",
+      "serviceName": "Wedding Photography",
+      "eventDate": "2026-12-19",
+      "issueDate": "2026-12-19",
+      "dueDate": "2026-12-27",
+      "items": [
+        {
+          "id": "item-1797653679620",
+          "title": "Wedding Photography",
+          "description": "Sacred moments, eternal romance",
+          "qty": 1,
+          "unitPrice": 4500000
+        }
+      ],
+      "discount": 0,
+      "taxPercent": 0,
+      "paidAmount": 0,
+      "status": "sent",
+      "paymentMethod": "Transfer BCA",
+      "notes": "",
+      "design": {
+        "fontFamily": "sans",
+        "accentColor": "#3f72b5",
+        "tableHeaderBg": "#283039",
+        "logoTone": "forest",
+        "showSignatureStamp": true,
+        "showRoundStamp": true,
+        "roundStampColor": "#1d4ed8",
+        "showBankOnCanvas": false,
+        "showNotesOnCanvas": false,
+        "companyDomain": "delapanbelas.pro",
+        "companyAddress": "Jl. Pd. Cikampek, E7 no 23",
+        "companyPhone": "087889642204",
+        "companyEmail": "delapnbelas@gmail.com",
+        "signerName": "Delapanbelas.Pro",
+        "signerRole": "Finance Dept",
+        "fieldStyles": {},
+        "elements": []
+      },
+      "id": "inv-1797653680974",
+      "subtotal": 4500000,
+      "total": 4500000,
+      "createdAt": "2026-12-19T04:14:40.974Z"
+    },
+    {
+      "invoiceNumber": "INV-18/2026/12/1801",
+      "clientName": "pt Inspira global karya",
+      "clientEmail": "",
+      "clientWhatsapp": "",
+      "clientAddress": "Alamat Klien",
+      "serviceName": "Wedding Photography",
+      "eventDate": "2026-12-19",
+      "issueDate": "2026-12-19",
+      "dueDate": "2026-12-27",
+      "items": [
+        {
+          "id": "item-1797653219390",
+          "title": "Wedding Photography",
+          "description": "Sacred moments, eternal romance",
+          "qty": 1,
+          "unitPrice": 4500000
+        }
+      ],
+      "discount": 0,
+      "taxPercent": 0,
+      "paidAmount": 0,
+      "status": "sent",
+      "paymentMethod": "Transfer BCA",
+      "notes": "",
+      "design": {
+        "fontFamily": "sans",
+        "accentColor": "#3f72b5",
+        "tableHeaderBg": "#283039",
+        "logoTone": "forest",
+        "showSignatureStamp": true,
+        "showRoundStamp": true,
+        "roundStampColor": "#1d4ed8",
+        "showBankOnCanvas": false,
+        "showNotesOnCanvas": false,
+        "companyDomain": "delapanbelas.pro",
+        "companyAddress": "Jl. Pd. Cikampek, E7 no 23",
+        "companyPhone": "087889642204",
+        "companyEmail": "delapnbelas@gmail.com",
+        "signerName": "Delapanbelas.Pro",
+        "signerRole": "Finance Dept",
+        "fieldStyles": {},
+        "elements": []
+      },
+      "id": "inv-1797653234865",
+      "subtotal": 4500000,
+      "total": 4500000,
+      "createdAt": "2026-12-19T04:07:14.865Z"
+    },
+    {
+      "invoiceNumber": "INV-18/2026/12/1801",
+      "clientName": "Nama Klien / Perusahaan",
+      "clientEmail": "",
+      "clientWhatsapp": "",
+      "clientAddress": "Alamat Klien",
+      "serviceName": "Wedding Photography",
+      "eventDate": "2026-12-19",
+      "issueDate": "2026-12-19",
+      "dueDate": "2026-12-27",
+      "items": [
+        {
+          "id": "item-1797653208200",
+          "title": "Wedding Photography",
+          "description": "Sacred moments, eternal romance",
+          "qty": 1,
+          "unitPrice": 4500000
+        }
+      ],
+      "discount": 0,
+      "taxPercent": 0,
+      "paidAmount": 0,
+      "status": "sent",
+      "paymentMethod": "Transfer BCA",
+      "notes": "",
+      "design": {
+        "fontFamily": "sans",
+        "accentColor": "#3f72b5",
+        "tableHeaderBg": "#283039",
+        "logoTone": "forest",
+        "showSignatureStamp": true,
+        "showRoundStamp": true,
+        "roundStampColor": "#1d4ed8",
+        "showBankOnCanvas": false,
+        "showNotesOnCanvas": false,
+        "companyDomain": "delapanbelas.pro",
+        "companyAddress": "Jl. Pd. Cikampek, E7 no 23",
+        "companyPhone": "087889642204",
+        "companyEmail": "delapnbelas@gmail.com",
+        "signerName": "Delapanbelas.Pro",
+        "signerRole": "Finance Dept",
+        "fieldStyles": {},
+        "elements": []
+      },
+      "id": "inv-1797653215204",
+      "subtotal": 4500000,
+      "total": 4500000,
+      "createdAt": "2026-12-19T04:06:55.204Z"
+    },
+    {
+      "invoiceNumber": "INV-18/2026/12/1801",
+      "clientName": "Nama Klien / Perusahaan",
+      "clientEmail": "",
+      "clientWhatsapp": "",
+      "clientAddress": "Alamat Klien",
+      "serviceName": "Wedding Photography",
+      "eventDate": "2026-12-19",
+      "issueDate": "2026-12-19",
+      "dueDate": "2026-12-27",
+      "items": [
+        {
+          "id": "item-1797653199671",
+          "title": "Wedding Photography",
+          "description": "Sacred moments, eternal romance",
+          "qty": 1,
+          "unitPrice": 4500000
+        }
+      ],
+      "discount": 0,
+      "taxPercent": 0,
+      "paidAmount": 0,
+      "status": "sent",
+      "paymentMethod": "Transfer BCA",
+      "notes": "",
+      "design": {
+        "fontFamily": "sans",
+        "accentColor": "#3f72b5",
+        "tableHeaderBg": "#283039",
+        "logoTone": "forest",
+        "showSignatureStamp": true,
+        "showRoundStamp": true,
+        "roundStampColor": "#1d4ed8",
+        "showBankOnCanvas": false,
+        "showNotesOnCanvas": false,
+        "companyDomain": "delapanbelas.pro",
+        "companyAddress": "Jl. Pd. Cikampek, E7 no 23",
+        "companyPhone": "087889642204",
+        "companyEmail": "delapnbelas@gmail.com",
+        "signerName": "Delapanbelas.Pro",
+        "signerRole": "Finance Dept",
+        "fieldStyles": {},
+        "elements": []
+      },
+      "id": "inv-1797653203478",
+      "subtotal": 4500000,
+      "total": 4500000,
+      "createdAt": "2026-12-19T04:06:43.478Z"
+    },
+    {
+      "invoiceNumber": "INV-18/2026/12/1801",
+      "clientName": "Nama Klien / Perusahaan",
+      "clientEmail": "",
+      "clientWhatsapp": "",
+      "clientAddress": "Alamat Klien",
+      "serviceName": "Wedding Photography",
+      "eventDate": "2026-12-19",
+      "issueDate": "2026-12-19",
+      "dueDate": "2026-12-27",
+      "items": [
+        {
+          "id": "item-1797653190407",
+          "title": "Wedding Photography",
+          "description": "Sacred moments, eternal romance",
+          "qty": 1,
+          "unitPrice": 4500000
+        }
+      ],
+      "discount": 0,
+      "taxPercent": 0,
+      "paidAmount": 0,
+      "status": "sent",
+      "paymentMethod": "Transfer BCA",
+      "notes": "",
+      "design": {
+        "fontFamily": "sans",
+        "accentColor": "#3f72b5",
+        "tableHeaderBg": "#283039",
+        "logoTone": "forest",
+        "showSignatureStamp": true,
+        "showRoundStamp": true,
+        "roundStampColor": "#1d4ed8",
+        "showBankOnCanvas": false,
+        "showNotesOnCanvas": false,
+        "companyDomain": "delapanbelas.pro",
+        "companyAddress": "Jl. Pd. Cikampek, E7 no 23",
+        "companyPhone": "087889642204",
+        "companyEmail": "delapnbelas@gmail.com",
+        "signerName": "Delapanbelas.Pro",
+        "signerRole": "Finance Dept",
+        "fieldStyles": {},
+        "elements": []
+      },
+      "id": "inv-1797653192657",
+      "subtotal": 4500000,
+      "total": 4500000,
+      "createdAt": "2026-12-19T04:06:32.657Z"
+    },
+    {
+      "invoiceNumber": "INV-18/2026/12/1801",
+      "clientName": "Nama Klien / Perusahaan",
+      "clientEmail": "",
+      "clientWhatsapp": "",
+      "clientAddress": "Alamat Klien",
+      "serviceName": "Wedding Photography",
+      "eventDate": "2026-12-19",
+      "issueDate": "2026-12-19",
+      "dueDate": "2026-12-27",
+      "items": [
+        {
+          "id": "item-1797653182464",
+          "title": "Wedding Photography",
+          "description": "Sacred moments, eternal romance",
+          "qty": 1,
+          "unitPrice": 4500000
+        }
+      ],
+      "discount": 0,
+      "taxPercent": 0,
+      "paidAmount": 0,
+      "status": "sent",
+      "paymentMethod": "Transfer BCA",
+      "notes": "",
+      "design": {
+        "fontFamily": "sans",
+        "accentColor": "#3f72b5",
+        "tableHeaderBg": "#283039",
+        "logoTone": "forest",
+        "showSignatureStamp": true,
+        "showRoundStamp": true,
+        "roundStampColor": "#1d4ed8",
+        "showBankOnCanvas": false,
+        "showNotesOnCanvas": false,
+        "companyDomain": "delapanbelas.pro",
+        "companyAddress": "Jl. Pd. Cikampek, E7 no 23",
+        "companyPhone": "087889642204",
+        "companyEmail": "delapnbelas@gmail.com",
+        "signerName": "Delapanbelas.Pro",
+        "signerRole": "Finance Dept",
+        "fieldStyles": {},
+        "elements": []
+      },
+      "id": "inv-1797653185502",
+      "subtotal": 4500000,
+      "total": 4500000,
+      "createdAt": "2026-12-19T04:06:25.502Z"
+    },
+    {
       "id": "inv-1797603488813",
       "invoiceNumber": "INV-18/2026/12/002",
       "clientName": "PT. Inspira Global Karya",
@@ -634,6 +1075,194 @@
     }
   ],
   "jobs": [
+    {
+      "title": "Wedding Photography — Nama Klien / Perusahaan",
+      "clientName": "Nama Klien / Perusahaan",
+      "clientWhatsapp": "",
+      "invoiceId": "inv-1797653691806",
+      "category": "Shooting",
+      "eventDate": "2026-12-19",
+      "startTime": "09:00",
+      "endTime": "16:00",
+      "deadline": "",
+      "location": "Alamat Klien",
+      "stage": "todo",
+      "priority": "medium",
+      "assignee": "Tim Delapan Belas",
+      "deliverableUrl": "",
+      "notes": "Referensi Invoice: INV-18/2026/12/1804 | Info Tanggal Acara Invoice: 2026-12-19\nRincian Paket:\n• Wedding Photography (Sacred moments, eternal romance) x1",
+      "checklist": [
+        {
+          "id": "chk-inv-1797653691825-0",
+          "label": "Konfirmasi lokasi & jadwal dengan klien",
+          "done": false
+        },
+        {
+          "id": "chk-inv-1797653691825-1",
+          "label": "Persiapan kamera, lensa, baterai & memory card",
+          "done": false
+        },
+        {
+          "id": "chk-inv-1797653691825-2",
+          "label": "Backup file RAW ke storage studio",
+          "done": false
+        },
+        {
+          "id": "chk-inv-1797653691825-3",
+          "label": "Seleksi & color grading selesai",
+          "done": false
+        },
+        {
+          "id": "chk-inv-1797653691825-4",
+          "label": "Kirim hasil akhir ke klien",
+          "done": false
+        }
+      ],
+      "order": 0,
+      "id": "job-1797653691825",
+      "createdAt": "2026-12-19T04:14:51.825Z"
+    },
+    {
+      "title": "Wedding Photography — Nama Klien / Perusahaan",
+      "clientName": "Nama Klien / Perusahaan",
+      "clientWhatsapp": "",
+      "invoiceId": "inv-1797653690289",
+      "category": "Shooting",
+      "eventDate": "2026-12-19",
+      "startTime": "09:00",
+      "endTime": "16:00",
+      "deadline": "",
+      "location": "Alamat Klien",
+      "stage": "todo",
+      "priority": "medium",
+      "assignee": "Tim Delapan Belas",
+      "deliverableUrl": "",
+      "notes": "Referensi Invoice: INV-18/2026/12/1803 | Info Tanggal Acara Invoice: 2026-12-19\nRincian Paket:\n• Wedding Photography (Sacred moments, eternal romance) x1",
+      "checklist": [
+        {
+          "id": "chk-inv-1797653690307-0",
+          "label": "Konfirmasi lokasi & jadwal dengan klien",
+          "done": false
+        },
+        {
+          "id": "chk-inv-1797653690307-1",
+          "label": "Persiapan kamera, lensa, baterai & memory card",
+          "done": false
+        },
+        {
+          "id": "chk-inv-1797653690307-2",
+          "label": "Backup file RAW ke storage studio",
+          "done": false
+        },
+        {
+          "id": "chk-inv-1797653690307-3",
+          "label": "Seleksi & color grading selesai",
+          "done": false
+        },
+        {
+          "id": "chk-inv-1797653690307-4",
+          "label": "Kirim hasil akhir ke klien",
+          "done": false
+        }
+      ],
+      "order": 0,
+      "id": "job-1797653690307",
+      "createdAt": "2026-12-19T04:14:50.307Z"
+    },
+    {
+      "title": "Wedding Photography — Nama Klien / Perusahaan",
+      "clientName": "Nama Klien / Perusahaan",
+      "clientWhatsapp": "",
+      "invoiceId": "inv-1797653688058",
+      "category": "Shooting",
+      "eventDate": "2026-12-19",
+      "startTime": "09:00",
+      "endTime": "16:00",
+      "deadline": "",
+      "location": "Alamat Klien",
+      "stage": "todo",
+      "priority": "medium",
+      "assignee": "Tim Delapan Belas",
+      "deliverableUrl": "",
+      "notes": "Referensi Invoice: INV-18/2026/12/1802 | Info Tanggal Acara Invoice: 2026-12-19\nRincian Paket:\n• Wedding Photography (Sacred moments, eternal romance) x1",
+      "checklist": [
+        {
+          "id": "chk-inv-1797653688080-0",
+          "label": "Konfirmasi lokasi & jadwal dengan klien",
+          "done": false
+        },
+        {
+          "id": "chk-inv-1797653688080-1",
+          "label": "Persiapan kamera, lensa, baterai & memory card",
+          "done": false
+        },
+        {
+          "id": "chk-inv-1797653688080-2",
+          "label": "Backup file RAW ke storage studio",
+          "done": false
+        },
+        {
+          "id": "chk-inv-1797653688080-3",
+          "label": "Seleksi & color grading selesai",
+          "done": false
+        },
+        {
+          "id": "chk-inv-1797653688080-4",
+          "label": "Kirim hasil akhir ke klien",
+          "done": false
+        }
+      ],
+      "order": 0,
+      "id": "job-1797653688080",
+      "createdAt": "2026-12-19T04:14:48.080Z"
+    },
+    {
+      "title": "Wedding Photography — Nama Klien / Perusahaan",
+      "clientName": "Nama Klien / Perusahaan",
+      "clientWhatsapp": "",
+      "invoiceId": "inv-1797653680974",
+      "category": "Shooting",
+      "eventDate": "2026-12-19",
+      "startTime": "09:00",
+      "endTime": "16:00",
+      "deadline": "",
+      "location": "Alamat Klien",
+      "stage": "todo",
+      "priority": "medium",
+      "assignee": "Tim Delapan Belas",
+      "deliverableUrl": "",
+      "notes": "Referensi Invoice: INV-18/2026/12/1801 | Info Tanggal Acara Invoice: 2026-12-19\nRincian Paket:\n• Wedding Photography (Sacred moments, eternal romance) x1",
+      "checklist": [
+        {
+          "id": "chk-inv-1797653681006-0",
+          "label": "Konfirmasi lokasi & jadwal dengan klien",
+          "done": false
+        },
+        {
+          "id": "chk-inv-1797653681006-1",
+          "label": "Persiapan kamera, lensa, baterai & memory card",
+          "done": false
+        },
+        {
+          "id": "chk-inv-1797653681006-2",
+          "label": "Backup file RAW ke storage studio",
+          "done": false
+        },
+        {
+          "id": "chk-inv-1797653681006-3",
+          "label": "Seleksi & color grading selesai",
+          "done": false
+        },
+        {
+          "id": "chk-inv-1797653681006-4",
+          "label": "Kirim hasil akhir ke klien",
+          "done": false
+        }
+      ],
+      "order": 0,
+      "id": "job-1797653681006",
+      "createdAt": "2026-12-19T04:14:41.006Z"
+    },
     {
       "title": "Paket Dokumentasi Family Gathering — PT. Inspira Global Karya",
       "clientName": "PT. Inspira Global Karya",
@@ -776,6 +1405,7 @@
       "createdAt": "2026-12-18T13:36:33.096Z"
     }
   ],
+  "socialPosts": [],
   "settings": {
     "studioName": "DELAPAN BELAS.",
     "monogram": "DB",

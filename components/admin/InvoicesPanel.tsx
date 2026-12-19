@@ -552,6 +552,7 @@ export default function InvoicesPanel({
         editingInvoice={editingInvoice}
         draftFromLead={activeDraftLead}
         nextInvoiceNumber={nextInvoiceNumber}
+        existingInvoices={invoices}
         inquiries={inquiries}
         services={services}
         settings={settings}

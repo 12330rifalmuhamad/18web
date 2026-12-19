@@ -133,6 +133,22 @@ model StudioJob {
   updatedAt      DateTime @updatedAt
 }
 
+model SocialPost {
+  id            String   @id @default(cuid())
+  title         String
+  format        String   @default("4:5")
+  templateType  String   @default("title-olive")
+  status        String   @default("draft")
+  scheduledDate String?  @default("")
+  caption       String?  @db.Text
+  hashtags      String?  @db.Text
+  slides        Json
+  thumbnailUrl  String?  @default("")
+  order         Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
 model HeroSlide {
   id        String   @id @default(cuid())
   url       String

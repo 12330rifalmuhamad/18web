@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
-import { Project, Category, Service, Inquiry, Invoice, InvoiceDesignConfig, InvoiceItem, InvoiceStatus, StudioJob, JobChecklistItem, JobPriority, JobStage, JobCategory, WebsiteSettings, HeroSlide, ScatterItem } from "./types";
+import { Project, Category, Service, Inquiry, Invoice, InvoiceDesignConfig, InvoiceItem, InvoiceStatus, StudioJob, JobChecklistItem, JobPriority, JobStage, JobCategory, SocialPost, SocialPostFormat, SocialPostStatus, SocialSlide, SocialTemplateType, WebsiteSettings, HeroSlide, ScatterItem } from "./types";
+import { generateInvoiceRefNumber } from "./invoiceFormat";
 import prisma from "./prisma";
 
 const DATA_FILE = path.join(process.cwd(), "data", "db.json");
@@ -12,6 +13,7 @@ interface DatabaseSchema {
   inquiries: Inquiry[];
   invoices: Invoice[];
   jobs?: StudioJob[];
+  socialPosts?: SocialPost[];
   settings: WebsiteSettings;
 }
 
@@ -447,6 +449,7 @@ function readDB(): DatabaseSchema {
         inquiries: defaultInquiries,
         invoices: [],
         jobs: [],
+        socialPosts: [],
         settings: defaultSettings,
       };
       writeDB(initialData);
@@ -461,6 +464,7 @@ function readDB(): DatabaseSchema {
       inquiries: data.inquiries || defaultInquiries,
       invoices: data.invoices || [],
       jobs: data.jobs || [],
+      socialPosts: data.socialPosts || [],
       settings: { ...defaultSettings, ...(data.settings || {}) },
     };
   } catch (err) {
@@ -472,6 +476,7 @@ function readDB(): DatabaseSchema {
       inquiries: defaultInquiries,
       invoices: [],
       jobs: [],
+      socialPosts: [],
       settings: defaultSettings,
     };
   }
@@ -964,19 +969,48 @@ export const getInvoices = async (): Promise<Invoice[]> => {
   return readDB().invoices || [];
 };
 
-export const getNextInvoiceNumber = async (): Promise<string> => {
-  const now = new Date();
-  const prefix = `INV-18/${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, "0")}`;
+export const getNextInvoiceNumber = async (
+  issueDate?: string
+): Promise<string> => {
   const existing = await getInvoices();
-  const monthNumbers = existing
-    .map((inv) => inv.invoiceNumber)
-    .filter((num) => num.startsWith(prefix))
-    .map((num) => {
-      const suffix = num.split("/").pop() || num.split("-").pop();
-      return Number.parseInt(suffix || "0", 10) || 0;
-    });
-  const nextSeq = (monthNumbers.length > 0 ? Math.max(...monthNumbers) : 0) + 1;
-  return `${prefix}/${String(nextSeq).padStart(3, "0")}`;
+  return generateInvoiceRefNumber(
+    existing.map((inv) => inv.invoiceNumber),
+    issueDate
+  );
+};
+
+const buildPrismaInvoiceFields = (inv: Invoice, includeDesign: boolean) => ({
+  invoiceNumber: inv.invoiceNumber,
+  inquiryId: inv.inquiryId || null,
+  clientName: inv.clientName,
+  clientEmail: inv.clientEmail || "",
+  clientWhatsapp: inv.clientWhatsapp || "",
+  clientAddress: inv.clientAddress || "",
+  serviceName: inv.serviceName,
+  eventDate: inv.eventDate || "",
+  issueDate: inv.issueDate,
+  dueDate: inv.dueDate,
+  items: inv.items as unknown as object,
+  subtotal: inv.subtotal,
+  discount: inv.discount,
+  taxPercent: inv.taxPercent,
+  total: inv.total,
+  paidAmount: inv.paidAmount,
+  status: inv.status,
+  paymentMethod: inv.paymentMethod || "",
+  notes: inv.notes || "",
+  ...(includeDesign && inv.design !== undefined
+    ? { design: inv.design as unknown as object }
+    : {}),
+});
+
+const isPostgresReachable = async (): Promise<boolean> => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    return true;
+  } catch {
+    return false;
+  }
 };
 
 export const createInvoice = async (
@@ -984,7 +1018,8 @@ export const createInvoice = async (
 ): Promise<Invoice> => {
   const newId = `inv-${Date.now()}`;
   const nowIso = new Date().toISOString();
-  const invoiceNumber = data.invoiceNumber?.trim() || (await getNextInvoiceNumber());
+  const invoiceNumber =
+    data.invoiceNumber?.trim() || (await getNextInvoiceNumber(data.issueDate));
   const { subtotal, discount, total } = computeInvoiceTotals(data.items, data.discount || 0, data.taxPercent || 0);
   const paidAmount = Math.max(0, Math.round(data.paidAmount || 0));
 
@@ -1009,30 +1044,44 @@ export const createInvoice = async (
     await prisma.invoice.create({
       data: {
         id: newId,
-        invoiceNumber,
-        inquiryId: data.inquiryId || null,
-        clientName: data.clientName,
-        clientEmail: data.clientEmail,
-        clientWhatsapp: data.clientWhatsapp,
-        clientAddress: data.clientAddress || "",
-        serviceName: data.serviceName,
-        eventDate: data.eventDate || "",
-        issueDate: data.issueDate,
-        dueDate: data.dueDate,
-        items: data.items as unknown as object,
-        subtotal,
-        discount,
-        taxPercent: newInvoice.taxPercent,
-        total,
-        paidAmount,
-        status,
-        paymentMethod: data.paymentMethod || "",
-        notes: data.notes || "",
-        ...(data.design ? { design: data.design as unknown as object } : {}),
+        ...buildPrismaInvoiceFields(newInvoice, true),
       },
     });
   } catch (err) {
-    console.warn("Prisma createInvoice error:", (err as Error).message);
+    const msg = (err as Error).message || "";
+    const code = (err as { code?: string }).code;
+
+    // If stale Prisma Client or un-migrated table lacks `design`, retry without `design`
+    if (msg.includes("design") || msg.includes("Unknown argument")) {
+      try {
+        await prisma.invoice.create({
+          data: {
+            id: newId,
+            ...buildPrismaInvoiceFields(newInvoice, false),
+          },
+        });
+      } catch (retryErr) {
+        const retryMsg = (retryErr as Error).message || "";
+        const retryCode = (retryErr as { code?: string }).code;
+        if (retryCode === "P2002") {
+          throw new Error(
+            `Nomor referensi invoice "${invoiceNumber}" sudah digunakan. Silakan klik Auto No. Referensi.`
+          );
+        }
+        if (await isPostgresReachable()) {
+          throw new Error(`Gagal menyimpan invoice ke database: ${retryMsg}`);
+        }
+        console.warn("Prisma createInvoice retry fallback to JSON store:", retryMsg);
+      }
+    } else if (code === "P2002") {
+      throw new Error(
+        `Nomor referensi invoice "${invoiceNumber}" sudah digunakan. Silakan klik Auto No. Referensi.`
+      );
+    } else if (await isPostgresReachable()) {
+      throw new Error(`Gagal menyimpan invoice ke database: ${msg}`);
+    } else {
+      console.warn("Prisma createInvoice fallback to JSON store:", msg);
+    }
   }
 
   const db = readDB();
@@ -1087,31 +1136,28 @@ export const updateInvoice = async (
   try {
     await prisma.invoice.update({
       where: { id },
-      data: {
-        invoiceNumber: updated.invoiceNumber,
-        inquiryId: updated.inquiryId || null,
-        clientName: updated.clientName,
-        clientEmail: updated.clientEmail,
-        clientWhatsapp: updated.clientWhatsapp,
-        clientAddress: updated.clientAddress || "",
-        serviceName: updated.serviceName,
-        eventDate: updated.eventDate || "",
-        issueDate: updated.issueDate,
-        dueDate: updated.dueDate,
-        items: updated.items as unknown as object,
-        subtotal: updated.subtotal,
-        discount: updated.discount,
-        taxPercent: updated.taxPercent,
-        total: updated.total,
-        paidAmount: updated.paidAmount,
-        status: updated.status,
-        paymentMethod: updated.paymentMethod || "",
-        notes: updated.notes || "",
-        ...(updated.design !== undefined ? { design: updated.design as unknown as object } : {}),
-      },
+      data: buildPrismaInvoiceFields(updated, true),
     });
   } catch (err) {
-    console.warn("Prisma updateInvoice error:", (err as Error).message);
+    const msg = (err as Error).message || "";
+    if (msg.includes("design") || msg.includes("Unknown argument")) {
+      try {
+        await prisma.invoice.update({
+          where: { id },
+          data: buildPrismaInvoiceFields(updated, false),
+        });
+      } catch (retryErr) {
+        if (await isPostgresReachable()) {
+          throw new Error(
+            `Gagal memperbarui invoice di database: ${(retryErr as Error).message}`
+          );
+        }
+      }
+    } else if (await isPostgresReachable()) {
+      throw new Error(`Gagal memperbarui invoice di database: ${msg}`);
+    } else {
+      console.warn("Prisma updateInvoice error:", msg);
+    }
   }
 
   const db = readDB();
@@ -1339,6 +1385,122 @@ export const deleteJob = async (id: string): Promise<boolean> => {
   const initLen = db.jobs.length;
   db.jobs = db.jobs.filter((j) => j.id !== id);
   if (db.jobs.length !== initLen) {
+    writeDB(db);
+    return true;
+  }
+  return false;
+};
+
+export const getSocialPosts = async (): Promise<SocialPost[]> => {
+  try {
+    const rows = await prisma.socialPost.findMany({
+      orderBy: [{ order: "asc" }, { createdAt: "desc" }],
+    });
+    if (rows && rows.length > 0) {
+      return rows.map((p) => ({
+        id: p.id,
+        title: p.title,
+        format: (p.format as SocialPostFormat) || "4:5",
+        templateType: (p.templateType as SocialTemplateType) || "title-olive",
+        status: (p.status as SocialPostStatus) || "draft",
+        scheduledDate: p.scheduledDate || "",
+        caption: p.caption || "",
+        hashtags: p.hashtags || "",
+        slides: Array.isArray(p.slides) ? (p.slides as unknown as SocialSlide[]) : [],
+        thumbnailUrl: p.thumbnailUrl || "",
+        order: p.order ?? 0,
+        createdAt: p.createdAt.toISOString(),
+      }));
+    }
+  } catch (err) {
+    console.warn("Prisma getSocialPosts fallback to JSON store:", (err as Error).message);
+  }
+  return readDB().socialPosts || [];
+};
+
+export const createSocialPost = async (
+  data: Omit<SocialPost, "id" | "createdAt">
+): Promise<SocialPost> => {
+  const newId = `soc-${Date.now()}`;
+  const nowIso = new Date().toISOString();
+  const newPost: SocialPost = {
+    ...data,
+    id: newId,
+    createdAt: nowIso,
+  };
+
+  try {
+    await prisma.socialPost.create({
+      data: {
+        id: newId,
+        title: data.title,
+        format: data.format || "4:5",
+        templateType: data.templateType || "title-olive",
+        status: data.status || "draft",
+        scheduledDate: data.scheduledDate || "",
+        caption: data.caption || "",
+        hashtags: data.hashtags || "",
+        slides: (data.slides || []) as unknown as object,
+        thumbnailUrl: data.thumbnailUrl || "",
+        order: data.order ?? 0,
+      },
+    });
+  } catch (err) {
+    console.warn("Prisma createSocialPost error:", (err as Error).message);
+  }
+
+  const db = readDB();
+  db.socialPosts = db.socialPosts || [];
+  db.socialPosts.unshift(newPost);
+  writeDB(db);
+  return newPost;
+};
+
+export const updateSocialPost = async (
+  id: string,
+  data: Partial<Omit<SocialPost, "id" | "createdAt">>
+): Promise<SocialPost | null> => {
+  try {
+    await prisma.socialPost.update({
+      where: { id },
+      data: {
+        ...(data.title !== undefined && { title: data.title }),
+        ...(data.format !== undefined && { format: data.format }),
+        ...(data.templateType !== undefined && { templateType: data.templateType }),
+        ...(data.status !== undefined && { status: data.status }),
+        ...(data.scheduledDate !== undefined && { scheduledDate: data.scheduledDate }),
+        ...(data.caption !== undefined && { caption: data.caption }),
+        ...(data.hashtags !== undefined && { hashtags: data.hashtags }),
+        ...(data.slides !== undefined && { slides: data.slides as unknown as object }),
+        ...(data.thumbnailUrl !== undefined && { thumbnailUrl: data.thumbnailUrl }),
+        ...(data.order !== undefined && { order: data.order }),
+      },
+    });
+  } catch (err) {
+    console.warn("Prisma updateSocialPost error:", (err as Error).message);
+  }
+
+  const db = readDB();
+  db.socialPosts = db.socialPosts || [];
+  const idx = db.socialPosts.findIndex((p) => p.id === id);
+  if (idx === -1) return null;
+  db.socialPosts[idx] = { ...db.socialPosts[idx], ...data };
+  writeDB(db);
+  return db.socialPosts[idx];
+};
+
+export const deleteSocialPost = async (id: string): Promise<boolean> => {
+  try {
+    await prisma.socialPost.delete({ where: { id } });
+  } catch (err) {
+    console.warn("Prisma deleteSocialPost error:", (err as Error).message);
+  }
+
+  const db = readDB();
+  db.socialPosts = db.socialPosts || [];
+  const initLen = db.socialPosts.length;
+  db.socialPosts = db.socialPosts.filter((p) => p.id !== id);
+  if (db.socialPosts.length !== initLen) {
     writeDB(db);
     return true;
   }

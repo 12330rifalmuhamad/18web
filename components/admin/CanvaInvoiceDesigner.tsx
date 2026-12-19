@@ -49,6 +49,7 @@ import {
   formatDateSlash,
   formatNumberId,
   formatRpId,
+  generateInvoiceRefNumber,
   getCssFontFamily,
   INVOICE_FONT_OPTIONS,
   terbilangRupiah,
@@ -63,6 +64,7 @@ interface CanvaInvoiceDesignerProps {
   editingInvoice: Invoice | null;
   draftFromLead: Inquiry | null;
   nextInvoiceNumber: string;
+  existingInvoices?: Invoice[];
   inquiries: Inquiry[];
   services: Service[];
   settings: WebsiteSettings | null;
@@ -267,6 +269,7 @@ export default function CanvaInvoiceDesigner({
   editingInvoice,
   draftFromLead,
   nextInvoiceNumber,
+  existingInvoices = [],
   inquiries,
   services,
   settings,
@@ -416,9 +419,18 @@ export default function CanvaInvoiceDesigner({
           ? draftFromLead.estimatedValue
           : parseDefaultServicePrice(matchedSrv?.price);
 
+      const issueToday = todayIso();
+      const autoRef =
+        existingInvoices.length > 0
+          ? generateInvoiceRefNumber(
+              existingInvoices.map((inv) => inv.invoiceNumber),
+              issueToday
+            )
+          : nextInvoiceNumber;
+
       setDesign(baseDesign);
       setForm({
-        invoiceNumber: nextInvoiceNumber,
+        invoiceNumber: autoRef,
         inquiryId: draftFromLead.id,
         clientName: draftFromLead.name,
         clientEmail: draftFromLead.email || "",
@@ -426,7 +438,7 @@ export default function CanvaInvoiceDesigner({
         clientAddress: draftFromLead.eventLocation || "Karawang, Indonesia",
         serviceName: draftFromLead.service,
         eventDate: draftFromLead.eventDate || "",
-        issueDate: todayIso(),
+        issueDate: issueToday,
         dueDate: plusDaysIso(7),
         items: [
           {
@@ -447,17 +459,26 @@ export default function CanvaInvoiceDesigner({
       return;
     }
 
+    const issueToday = todayIso();
+    const autoRef =
+      existingInvoices.length > 0
+        ? generateInvoiceRefNumber(
+            existingInvoices.map((inv) => inv.invoiceNumber),
+            issueToday
+          )
+        : nextInvoiceNumber;
+
     setDesign(baseDesign);
     setForm({
-      invoiceNumber: nextInvoiceNumber,
+      invoiceNumber: autoRef,
       inquiryId: "",
       clientName: "Nama Klien / Perusahaan",
       clientEmail: "",
       clientWhatsapp: "",
       clientAddress: "Alamat Klien",
       serviceName: services[0]?.name || "Paket Dokumentasi Family Gathering",
-      eventDate: todayIso(),
-      issueDate: todayIso(),
+      eventDate: issueToday,
+      issueDate: issueToday,
       dueDate: plusDaysIso(8),
       items: [
         {
@@ -1194,6 +1215,29 @@ export default function CanvaInvoiceDesigner({
           />
         </div>
 
+        {/* Auto-generate No Referensi button when Referensi field selected */}
+        {selected?.type === "field" && selected.key === "reference" && (
+          <button
+            type="button"
+            onClick={() =>
+              setForm((prev) => ({
+                ...prev,
+                invoiceNumber: generateInvoiceRefNumber(
+                  existingInvoices
+                    .filter((inv) => inv.id !== editingInvoice?.id)
+                    .map((inv) => inv.invoiceNumber),
+                  prev.issueDate
+                ),
+              }))
+            }
+            className="px-2.5 py-1 bg-[#3f72b5]/10 text-[#3f72b5] hover:bg-[#3f72b5] hover:text-white border border-[#3f72b5]/30 rounded text-[11px] font-medium inline-flex items-center gap-1 transition-colors"
+            title="Buat nomor referensi otomatis (INV-18/tahun/bulan/1801)"
+          >
+            <Sparkles size={11} />
+            <span>Auto No. Referensi</span>
+          </button>
+        )}
+
         {/* Extra controls when a Free-Form Canvas Element is selected */}
         {activeElement && (
           <div className="inline-flex flex-wrap items-center gap-1.5 border-l border-black/10 dark:border-white/10 pl-2">
@@ -1911,7 +1955,29 @@ export default function CanvaInvoiceDesigner({
                       <td className="py-0.5 text-right">
                         <CanvasDateInline
                           value={form.issueDate}
-                          onChange={(val) => setForm({ ...form, issueDate: val })}
+                          onChange={(val) =>
+                            setForm((prev) => {
+                              const isAutoPattern =
+                                !prev.invoiceNumber.trim() ||
+                                /^INV-18\/\d{4}\/\d{2}\/\d+$/i.test(
+                                  prev.invoiceNumber.trim()
+                                );
+                              return {
+                                ...prev,
+                                issueDate: val,
+                                ...(!editingInvoice && isAutoPattern
+                                  ? {
+                                      invoiceNumber: generateInvoiceRefNumber(
+                                        existingInvoices.map(
+                                          (inv) => inv.invoiceNumber
+                                        ),
+                                        val
+                                      ),
+                                    }
+                                  : {}),
+                              };
+                            })
+                          }
                         />
                       </td>
                     </tr>

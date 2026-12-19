@@ -68,11 +68,13 @@ const patchInvoiceSchema = z.object({
   design: z.record(z.string(), z.any()).optional(),
 });
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
+    const url = new URL(req.url);
+    const dateParam = url.searchParams.get("date") || undefined;
     const [invoices, nextInvoiceNumber] = await Promise.all([
       getInvoices(),
-      getNextInvoiceNumber(),
+      getNextInvoiceNumber(dateParam),
     ]);
     return NextResponse.json({
       success: true,

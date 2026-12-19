@@ -51,12 +51,32 @@ import {
   Calendar,
   Kanban
 } from "lucide-react";
+
+const InstagramGlyph = ({ size = 16, className = "" }: { size?: number; className?: string }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
+    <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+    <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+  </svg>
+);
 import DelapanBelasLogo from "@/components/DelapanBelasLogo";
 import CrmPanel from "@/components/admin/CrmPanel";
 import InvoicesPanel from "@/components/admin/InvoicesPanel";
 import ScheduleCalendarPanel from "@/components/admin/ScheduleCalendarPanel";
 import JobsBoardPanel from "@/components/admin/JobsBoardPanel";
-import { Project, Service, Category, Inquiry, Invoice, StudioJob, WebsiteSettings, GalleryImage, HeroSlide, ScatterItem } from "@/lib/types";
+import SocialMediaStudio from "@/components/admin/SocialMediaStudio";
+import { Project, Service, Category, Inquiry, Invoice, StudioJob, SocialPost, WebsiteSettings, GalleryImage, HeroSlide, ScatterItem } from "@/lib/types";
+import { generateInvoiceRefNumber } from "@/lib/invoiceFormat";
 
 interface CloudinaryAsset {
   public_id: string;
@@ -81,6 +101,7 @@ export default function AdminDashboardPage() {
     | "schedule"
     | "jobs"
     | "invoices"
+    | "social"
     | "settings"
   >("overview");
 
@@ -94,7 +115,10 @@ export default function AdminDashboardPage() {
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [jobs, setJobs] = useState<StudioJob[]>([]);
-  const [nextInvoiceNumber, setNextInvoiceNumber] = useState("INV-18/2026/12/001");
+  const [socialPosts, setSocialPosts] = useState<SocialPost[]>([]);
+  const [nextInvoiceNumber, setNextInvoiceNumber] = useState(() =>
+    generateInvoiceRefNumber([])
+  );
   const [invoiceDraftLead, setInvoiceDraftLead] = useState<Inquiry | null>(null);
   const [settings, setSettings] = useState<WebsiteSettings | null>(null);
 
@@ -218,13 +242,14 @@ export default function AdminDashboardPage() {
         return;
       }
 
-      const [pRes, cRes, sRes, iRes, invRes, jobRes, setRes] = await Promise.all([
+      const [pRes, cRes, sRes, iRes, invRes, jobRes, socialRes, setRes] = await Promise.all([
         fetch("/api/projects").then((r) => r.json()),
         fetch("/api/categories").then((r) => r.json()),
         fetch("/api/services").then((r) => r.json()),
         fetch("/api/inquiries").then((r) => r.json()),
         fetch("/api/invoices").then((r) => r.json()),
         fetch("/api/jobs").then((r) => r.json()),
+        fetch("/api/social-posts").then((r) => r.json()),
         fetch("/api/settings").then((r) => r.json()),
       ]);
 
@@ -242,6 +267,7 @@ export default function AdminDashboardPage() {
         if (invRes.nextInvoiceNumber) setNextInvoiceNumber(invRes.nextInvoiceNumber);
       }
       if (jobRes.success) setJobs(jobRes.data || []);
+      if (socialRes.success) setSocialPosts(socialRes.data || []);
       if (setRes.success) setSettings(setRes.data);
     } catch (err) {
       console.error("Admin load error:", err);
@@ -1128,8 +1154,9 @@ export default function AdminDashboardPage() {
                 ],
               },
               {
-                group: "Konten Website",
+                group: "Konten & Social",
                 items: [
+                  { id: "social", label: "IG Feeds Studio", icon: InstagramGlyph, badge: socialPosts.length },
                   { id: "pages", label: "Halaman Web", icon: Layers },
                   { id: "portfolio", label: "Portofolio", icon: FolderKanban },
                   { id: "gallery", label: "Galeri Foto", icon: Images },
@@ -2617,6 +2644,17 @@ export default function AdminDashboardPage() {
             invoices={invoices}
             onRefresh={fetchData}
             onOpenCalendar={() => setActiveTab("schedule")}
+            showToast={showToast}
+          />
+        )}
+
+        {/* 12. SOCIAL MEDIA STUDIO (CANVA-STYLE IG FEEDS) */}
+        {activeTab === "social" && (
+          <SocialMediaStudio
+            posts={socialPosts}
+            cloudinaryAssets={cloudinaryAssets}
+            onRefresh={fetchData}
+            onRefreshCloudinary={fetchCloudinaryAssets}
             showToast={showToast}
           />
         )}
